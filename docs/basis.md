@@ -21,14 +21,13 @@ In practice, people get pulled in at two kinds of moment:
 
 **The bet is a self-verifying loop.** People define the work at the start and decide at the end. In between, one agent, the owner, does the work and proves its own result: it starts the app, drives it from the entry points users actually use, observes what happens, and keeps the evidence. Before anyone is asked to merge, a model from another family reviews the final code and then verifies it independently, while the owner runs its own final check. Lauren Tan describes the same idea: an agent with verification "can keep going until it succeeds at its task, because it can now close the loop without you being the bottleneck." ([The Complete Guide to pstack Pt. 1](https://x.com/i/article/2094151284949688320))
 
-The workflow has four stages:
+The workflow has three stages:
 
 | Stage | What happens | Skill |
 |---|---|---|
 | A. Repository readiness | Agents can start, drive and observe the app: control commands, a feature map, a smoke set, quality commands | Per repository |
 | B. Definition | Questions until the decisions are made; then spec and verify, a gap check by another model family, one confirmation, freeze, handoff | core-grill, then core-spec |
 | C. Delivery | One owner has another family preview how the plan will be judged, implements and runs the scenarios at each milestone, has another family review the code and then give an independent verdict, and brings the MR to mergeable | deliver |
-| D. Feedback | Gaps found during delivery go back into stage A or into the Skills | [dev-feedback](../skills/dev-feedback/SKILL.md), run by hand |
 
 The person takes part at three points only:
 

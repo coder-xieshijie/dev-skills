@@ -54,7 +54,7 @@ All of it lives in a project-local **verification Skill**: a Skill directory in 
 | Read-only views | Logs, events, stored state, the requests the app sent out | verify.md section 3, "Observe the actual result" |
 | Evidence location | Where commands write evidence, and what each file records | deliver, "Milestones": evidence goes in `evidence/` next to plan.md. The verifier appends to `results.md` in its evidence directory (verifier brief, step 3) |
 
-Stage D closes the loop. deliver lists "Verification capabilities you added, and repository gaps you found" in the MR description. You decide which of them go back into stage A.
+deliver lists "Verification capabilities you added, and repository gaps you found" in the MR description, and you decide which of them go back into stage A.
 
 ## Where it lives
 

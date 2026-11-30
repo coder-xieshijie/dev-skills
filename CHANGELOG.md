@@ -12,6 +12,10 @@ The version lives in [.claude-plugin/plugin.json](.claude-plugin/plugin.json), a
 - **deliver**: before a round of independent verification, the owner judges its own decision list as the verifier will. A decision that relaxes acceptance is fixed in code where possible; where meeting the spec needs a change to spec or verify the owner cannot make, the owner finishes everything else and asks the user about all such decisions in one message before the round, then refreezes as answered and quotes the answers in the verification input. This is the one place deliver waits for the user before the end.
 - **agent-prompt-rules**: the rules also cover instruction files loaded in every session (`AGENTS.md`, `CLAUDE.md`), and rule 3.9 says what such a file keeps. Rule 3.8 says which Skills are manual and which are model-invoked, that model-invoked Skills share one description budget, and that the manual setting is set and checked in each client. Rule 4.5 requires before-and-after runs when a change deletes or rewrites an instruction that tells the executor how to act, makes them optional for other changes, and has the record give the requests, the runs, the models and what was not run. The sources behind each rule moved from the body to `references/rule-sources.md`, which roughly halves what loads with the Skill.
 
+### Removed
+
+- **dev-feedback**, with its CI job. The workflow has three stages: repo-readiness, then core-grill and core-spec, then deliver. deliver's report no longer suggests running it, and the README, docs/basis.md, docs/glossary.md, docs/repository-readiness.md, CONTRIBUTING.md and the workflow figure leave out stage D.
+
 ### Fixed
 
 - **dev-feedback** `sessions.mjs` runs when called through a symlink, as clients install Skills; before, it exited 0 without output and wrote no file. It also keeps messages the user sent while the agent was working, which Claude Code records as queued commands inside the running turn; before, these were missing from the extract, including replies such as a change of path.
