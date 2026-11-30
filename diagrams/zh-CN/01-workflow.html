@@ -43,7 +43,7 @@
 // ============================================================
 //  CANVAS SIZE — the only place to set it. scripts/render.mjs reads the stage size.
 // ============================================================
-const W = 2300, H = 820;
+const W = 1890, H = 820;
 
 const stage = document.getElementById('stage');
 stage.style.width = W + 'px'; stage.style.height = H + 'px';
@@ -558,7 +558,7 @@ function legend(x, y, items, cols = 3, colW = 300, heading = 'Legend') {
 // ============================================================
 function main() {
   // Sources: README.zh-CN.md「开发流程」（阶段表和其下的规则），以及各阶段入口
-  //   skills/repo-readiness、core-grill、core-spec、deliver、dev-feedback 的 SKILL.md。
+  //   skills/repo-readiness、core-grill、core-spec、deliver 的 SKILL.md。
   // Concept color binding (diagram-binding.md):
   //   C.agent = 每个阶段由 agent 运行的 Skill · C.user = 你（做决定的人）
   //   C.external = B 阶段，两个 Skill 的分组
@@ -566,7 +566,7 @@ function main() {
   kind('flow');
 
   title('开发流程', 70, 76);
-  subtitle('从需求到可合入的 PR 分四个阶段，你在三处介入', 70, 114);
+  subtitle('从需求到可合入的 PR 分三个阶段，你在三处介入', 70, 114);
 
   const Y = 250, H = 220, S = { size: 26, itemSize: 19, itemGap: 6 };
   const a = bnode(70, Y, 360, H, C.agent, 'A · repo-readiness',
@@ -578,9 +578,7 @@ function main() {
     ['spec.md + verify.md，', '另一家模型查漏，', '冻结，Draft PR'], S);
   const c = bnode(1360, Y, 460, H, C.agent, 'C · deliver',
     ['交付', 'gap', '一个 owner，逐里程碑在应用里跑场景，', '另一家模型审代码和独立验证，', 'CI，做到可合入'], S);
-  const d = bnode(1890, Y, 340, H, C.agent, 'D · dev-feedback',
-    ['回流', 'gap', '缺口分流入台账，', '落地你批准的'], S);
-  link(a, b1); link(b1, b2); link(b2, c); link(c, d);
+  link(a, b1); link(b1, b2); link(b2, c);
 
   const HY = 640, HH = 120, dash = { style: { strokeLineDash: [10, 7] } };
   const h1 = bnode(580, HY, 290, HH, C.user, '你', ['回答问题，', '确认决定汇总'], S);

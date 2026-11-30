@@ -43,7 +43,7 @@
 // ============================================================
 //  CANVAS SIZE — the only place to set it. scripts/render.mjs reads the stage size.
 // ============================================================
-const W = 2300, H = 820;
+const W = 1890, H = 820;
 
 const stage = document.getElementById('stage');
 stage.style.width = W + 'px'; stage.style.height = H + 'px';
@@ -558,7 +558,7 @@ function legend(x, y, items, cols = 3, colW = 300, heading = 'Legend') {
 // ============================================================
 function main() {
   // Sources: README.md "The workflow" (the stage table and the rules under it), and the entry points
-  //   skills/repo-readiness, core-grill, core-spec, deliver and dev-feedback (SKILL.md of each).
+  //   skills/repo-readiness, core-grill, core-spec and deliver (SKILL.md of each).
   // Concept color binding (diagram-binding.md):
   //   C.agent = the Skill an agent runs at each stage · C.user = You (the person deciding)
   //   C.external = stage B, a grouping of two Skills
@@ -566,7 +566,7 @@ function main() {
   kind('flow');
 
   title('The workflow', 70, 76);
-  subtitle('Four stages from requirement to a mergeable pull request; you act at three points', 70, 114);
+  subtitle('Three stages from requirement to a mergeable pull request; you act at three points', 70, 114);
 
   const Y = 250, H = 220, S = { size: 26, itemSize: 19, itemGap: 6 };
   const a = bnode(70, Y, 360, H, C.agent, 'A · repo-readiness',
@@ -578,9 +578,7 @@ function main() {
     ['spec.md + verify.md,', 'gap check by another family,', 'freeze, Draft PR'], S);
   const c = bnode(1360, Y, 460, H, C.agent, 'C · deliver',
     ['Delivery', 'gap', 'one owner, milestones run in the app,', 'code review and independent', 'verification by another family,', 'CI, mergeable PR'], S);
-  const d = bnode(1890, Y, 340, H, C.agent, 'D · dev-feedback',
-    ['Feedback', 'gap', 'gaps routed and recorded,', 'approved fixes landed'], S);
-  link(a, b1); link(b1, b2); link(b2, c); link(c, d);
+  link(a, b1); link(b1, b2); link(b2, c);
 
   const HY = 640, HH = 120, dash = { style: { strokeLineDash: [10, 7] } };
   const h1 = bnode(580, HY, 290, HH, C.user, 'You', ['answer questions,', 'confirm the decision summary'], S);
