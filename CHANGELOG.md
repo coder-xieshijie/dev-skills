@@ -6,6 +6,8 @@ The version lives in [.claude-plugin/plugin.json](.claude-plugin/plugin.json), a
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-01
+
 ### Changed
 
 - **core-grill**, **core-spec**: verification depth `light` covers a change inside one feature even when it touches persistence, concurrency or recovery within that feature; one feature includes its own UI, IPC and runtime layers and every client that offers the same action. `full` is for behavior across features or in modules other features share, default startup wiring, a migration or shared contract, metering, permissions or security, or a kind of change that has gone wrong before. When a requirement does not fit the quick path, the decision summary's path line says what core-spec adds over the quick path for that requirement.
