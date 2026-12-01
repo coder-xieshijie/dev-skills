@@ -120,8 +120,6 @@ Write the MR description for the person who decides whether to merge:
 - Code quality comments and test coverage: for each, what you changed or why you did not.
 - Verification capabilities you added, and repository gaps you found.
 
-When reviewers need a reading route, write it following [mr-for-human](../mr-for-human/SKILL.md) in this repository.
-
 Once it is mergeable, stop and tell the user it can be merged.
 
 ## Report

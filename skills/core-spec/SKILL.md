@@ -15,7 +15,7 @@ Both are done in the same piece of work: gaps found by entry point and state whi
 Choose the scope by the starting point the user gives:
 
 - **Starting from a discussion** (default): do steps 1–9.
-- **Spec only** (for example for solution design, design-for-review, plan-for-agents or reporting): deliver after steps 1–4.
+- **Spec only** (for example for solution design, a plan or reporting): deliver after steps 1–4.
 - **A finalized spec exists; write the acceptance requirements**: start at step 5 and treat the given spec as the only basis; do not converge it again. When steps 5–7 need to write back into the spec, change only the affected parts, following the rules of steps 1–4.
 - **Behavior-preserving change** (refactoring, slimming, migration: user-visible behavior must stay the same): do steps 1–9, with two differences, because the risk is an unintended change rather than an unsettled behavior. In step 5, instead of walking entry points for unsettled behavior, list the kinds of change this work could make without meaning to: asynchronous timing and ordering, error and edge paths, defaults, persisted data, public interfaces and output text. In step 6, prove equivalence by running the existing scenarios and tests that cover the touched code (an earlier frozen verify, the regression suite) on the baseline and on the new head and requiring the same results; for a listed risk those runs cannot see, add a requirement when an existing test, scenario or check can see it; when seeing it would need a tool built only for acceptance, list it as a coverage blind spot judged by the code review in delivery.
 

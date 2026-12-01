@@ -4,7 +4,7 @@ Before drawing figures for a document, or two or more figures of one system, dec
 
 ## Inputs
 
-A design-document Skill that hands its figures over (such as design-for-review) passes these; otherwise derive them from the document and mark each as derived:
+A design-document Skill that hands its figures over passes these; otherwise derive them from the document and mark each as derived:
 
 - **Conclusion**: the document's one-sentence conclusion.
 - **Pillars or reader questions**: the few claims the conclusion rests on, or the questions the document answers.
