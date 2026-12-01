@@ -18,8 +18,8 @@ deliver 把“从冻结的 spec、verify 到可合入的 MR”交给一个连续
 ## 与现有 Skill 的边界
 
 - `core-spec` 属于定义阶段。deliver 只读它的产物，不修改。
-- `plan-for-agents` 是通用计划 Skill。deliver 的 plan 由 owner 按 ExecPlan 格式自己写，不经人或评审确认。
-- `review-rules` 在独立验证者审代码时使用；`mr-for-human` 用于写 MR 的阅读路线；`explain-as-fool` 规定给用户的汇报怎样表达。
+- deliver 的 plan 由 owner 按 ExecPlan 格式自己写，不经人或评审确认。
+- `review-rules` 在独立验证者审代码时使用；`explain-as-fool` 规定给用户的汇报怎样表达。
 - deliver 不依赖编排器。会话中断后的检测、多个需求并行，留到试跑之后再决定是否由 Agent Lord 承担。
 
 ## 规则与依据

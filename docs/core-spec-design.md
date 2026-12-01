@@ -27,7 +27,7 @@ core-spec 把讨论收敛为 spec.md，再依据 spec 写 verify.md。2026-09-29
 
 - 八步：第 1–4 步写 spec 并核对；第 5 步按入口和状态找 spec 缺口；第 6 步写 verify；第 7 步跨模型查漏；第 8 步请用户一次确认。
 - 仍产出两个文件，分别核对 sha256；“验收要求只从 spec 来”保留为规则，由第 7 步查漏中的“verify → spec”一项检查。
-- 用户只要 spec 时，做完第 1–4 步即交付，保留原 core-spec 供 design-for-review、plan-for-agents 和汇报使用的用途。
+- 用户只要 spec 时，做完第 1–4 步即交付，保留原 core-spec 供方案设计、计划和汇报使用的用途。
 - 写 verify 的规则只在需要 verify 时读，放进 `references/verify.md`；写 spec 的规则两种用法都需要，留在正文。原 core-verify 的示例、查漏说明、跨模型调用移入 core-spec 的 `references/`。
 - 规则内容没有改：正文第 1–3 步与原 core-spec 相同；`references/verify.md` 第 2–5 节与原 core-verify 第 2–5 节相同，只改了示例的链接。
 - 已有定稿 spec、只写验收时，从第 5 步开始，不重新收敛 spec。原 core-verify 支持这种用法，合并后保留。
@@ -69,8 +69,6 @@ core-spec 把讨论收敛为 spec.md，再依据 spec 写 verify.md。2026-09-29
 - `grilling` 在讨论中发现和解决问题；`core-spec` 在讨论后整理共识，只有关键未决冲突才继续提问。
 - Matt Pocock 的 `to-spec` 将讨论整理为完整开发规格并发布到任务系统；`core-spec` 聚焦最终决策与约束，交付单份 Markdown。
 - ADR 保留单项重要选择的背景、理由与后果；`core-spec` 汇集当前有效、供后续设计与实现共同遵循的约定。
-- `design-for-review` 解释完整技术方案；`core-spec` 固化方案应满足的决定与约束。
-- `mr-for-human` 帮人理解已存在的代码变化；`core-spec` 本身不证明实现完成或验证通过。
 
 不将来源任务中的模块名、预算规则、文件数或最终条目数固化成通用要求。
 
@@ -141,7 +139,7 @@ core-spec 把讨论收敛为 spec.md，再依据 spec 写 verify.md。2026-09-29
 | 规则 | 不写时容易出的问题 | 依据 |
 |---|---|---|
 | spec 是唯一需求来源，在 plan 和代码之前写 | 从实现或计划反推验收，与实现共享遗漏 | 用户流程决定；Factory 在实现前定义断言并分配到功能切片（[演讲](https://www.youtube.com/watch?v=ow1we5PzK-o&t=394s)，06:34–08:06） |
-| 逐条列出默认值、例外、不得发生的事、接受的代价 | 合并条款时丢掉条件，只核对主题 | [core-spec](../skills/core-spec/SKILL.md) 第 4 步；[plan-for-agents](../skills/plan-for-agents/SKILL.md) 第 5 步正向覆盖 |
+| 逐条列出默认值、例外、不得发生的事、接受的代价 | 合并条款时丢掉条件，只核对主题 | [core-spec](../skills/core-spec/SKILL.md) 第 4 步 |
 | 未定行为回写 spec，不自行补 | 模型用看似合理的默认值补齐语义，验收与 spec 分叉 | grilling 的“决定由用户做”；agent-prompt-rules 二-9 |
 | 证明方式分场景、机械检查、已有检查；结构性约束写成 lint 或结构测试，一个约束一条规则 | 结构性约束被硬写成运行场景，或者没人验 | OpenAI Harness engineering：用自定义 lint 和结构测试机械地守住分层与品味规则，“enforcing invariants, not micromanaging implementations”（[原文](https://openai.com/index/harness-engineering/)） |
 | 观察实际参数、持久状态、默认装配和最终副作用 | 只看界面显示或内部调用，漏掉真正的结果 | 上文过往问题；pstack `create-verification-skill` 要求记录动作、结果与副作用 |
@@ -150,7 +148,7 @@ core-spec 把讨论收敛为 spec.md，再依据 spec 写 verify.md。2026-09-29
 | mock 只证明它边界内的行为 | mock 通过被当作真实验证 | 上文过往问题 |
 | 定位入口，列出验证工具缺口 | 到验收时才发现无法操作或观察；配置写了验证步骤，脚本却不存在 | pstack `create-verification-skill`（启动、真实驱动、保留证据）；Anthropic 长任务文章要求先准备启动与验证入口（[Effective harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)） |
 | 执行状态如实标注 | 占位命令被当成可执行 | 同上 |
-| 交付前双向核对，作为完成条件 | 与 core-spec、plan-for-agents 一致；独立检查由第 7 步的跨模型查漏承担，不另设作者复查轮次 | agent-prompt-rules 一-2、二-5 |
+| 交付前双向核对，作为完成条件 | 与 core-spec 一致；独立检查由第 7 步的跨模型查漏承担，不另设作者复查轮次 | agent-prompt-rules 一-2、二-5 |
 
 #### 以端到端场景为验收单位：Anthropic 与 OpenAI 的长任务 harness
 

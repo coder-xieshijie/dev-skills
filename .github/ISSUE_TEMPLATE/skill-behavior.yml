@@ -11,12 +11,8 @@ body:
         - core-spec
         - deliver
         - review-rules
-        - mr-for-human
         - explain-as-fool
-        - design-for-review
-        - plan-for-agents
         - agent-prompt-rules
-        - recon-to-contract
         - Several, or not sure
     validations:
       required: true

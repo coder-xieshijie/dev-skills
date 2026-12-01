@@ -1,5 +1,0 @@
-interface:
-  display_name: "MR for Human"
-  short_description: "Turn an MR or PR into a reading guide for people"
-policy:
-  allow_implicit_invocation: false

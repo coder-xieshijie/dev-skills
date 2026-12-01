@@ -19,7 +19,7 @@ The Skills in this repository use these terms with one meaning each. The Chinese
 | spec | spec | `spec.md`, the core decisions and constraints |
 | verify | verify | `verify.md`, the acceptance requirements: how to prove an implementation meets the spec |
 | gap check | 查漏 | A model from another family reads spec, verify, source agreements and the repository in a new session and reports gaps |
-| freeze, refreeze | 冻结、重新冻结 | After the user confirms, spec and verify are fixed by their sha256 and no longer change during delivery, except by a refreeze: a commit with new `Frozen-*` trailers, made after the user confirms a change again, or by deliver on its own for the changes authorized in advance. In recon-to-contract, "freeze" means fixing the dimension vocabulary, the reference set and the criteria before the parallel research starts |
+| freeze, refreeze | 冻结、重新冻结 | After the user confirms, spec and verify are fixed by their sha256 and no longer change during delivery, except by a refreeze: a commit with new `Frozen-*` trailers, made after the user confirms a change again, or by deliver on its own for the changes authorized in advance |
 | handoff, handoff commit | 交接、交接提交 | Passing the frozen spec and verify from core-spec to deliver. Normally through the handoff commit, which adds them to the feature branch with `Frozen-Spec` and `Frozen-Verify` trailers; when pushing or committing them is not allowed, through their local paths and sha256 values instead. In agent-prompt-rules, "handoff" has its general sense: passing work between roles or sessions |
 | feature branch | 需求分支 | The branch the handoff commit and the delivery go to |
 | decision list | 决定清单 | The list at the top of the MR description, and of plan.md at full depth: refreezes, product choices, changed judging methods, fact corrections, and parts that could not be done |
@@ -30,13 +30,8 @@ The Skills in this repository use these terms with one meaning each. The Chinese
 | verification depth | 验证档位 | `light` or `full`, set in verify.md's key points and confirmed with the freeze. It decides how many intermediate checks delivery runs (up-front review, milestone checks, code review before verification) and whether it writes plan.md (only at `full`); both end with the same independent verification |
 | evidence directory | 证据目录 | Where delivery keeps evidence, verification inputs and reports, other families' replies and one-scenario scripts, outside the repository; the MR does not carry it |
 | local gate | 本地闸门 | The checks CI runs for the paths a change touches, run locally before the push that starts CI and independent verification |
-| merge gate | 合入前门禁 | The last check of a large MR before it merges, run by [merge-gate](../skills/merge-gate/SKILL.md): review and runtime verification of what changed since the verified head, fixes through sub-MRs, rechecks until the head is clean |
 | cross review | 交叉 review | Two independent reviewers, a fresh subagent and a model from another family, review the same pinned change and then cross-examine each other's findings, run by [cross-review](../skills/cross-review/SKILL.md); the caller settles the disagreements |
-| verified head | 已验证 head | The last head on which an independent verification or a previous merge gate passed the MR; the merge gate covers what changed since it, and ends without a gate when only Markdown and test files did |
-| gate head, gate input | 门禁 head、门禁输入 | The source branch head the merge gate starts from; `gate.md`, the file every brief reads for that run's facts: heads and scope, CI, areas, shared-state isolation, runtime verification |
-| sub-MR | 子 MR | An MR whose target is another MR's source branch; the merge gate fixes findings through them |
-| findings ledger | 问题台账 | `findings.tsv`, one row per review or runtime finding with its verdict, final severity, fixing sub-MR and status; counts in reports come from its script |
-| fix delta | 修复增量 | The changes between the gate head and the head after the fixes merged; the recheck reviews it |
+| findings ledger | 问题台账 | `findings.tsv`, one row per review finding with its verdict, final severity, fixing commit and status; counts in reports come from its script |
 | check results, not process | 只查结果，不查过程 | The only script check is on results: frozen files unchanged, a passing verification of the final code by another family |
 
 ## Verify
