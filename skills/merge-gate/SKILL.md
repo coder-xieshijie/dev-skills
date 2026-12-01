@@ -12,7 +12,7 @@ Three rules hold throughout:
 
 - **Run unattended.** When a decision is needed, decide, write it in `decisions.md` in the evidence directory in the format of deliver's [decision list](../deliver/SKILL.md#decision-list), and carry on. The user reads the decisions in the MR description before merging. Merging a sub-MR into the source branch after its CI passes is part of this Skill's authorization. Stop before merging this MR into its target, and before the other irreversible operations: force-pushing a shared branch, deleting shared data or external accounts' data, sending messages outside, changing a shared environment.
 - **Parallel agents share this machine.** User config and data directories, the repository's stash list and branches, test accounts and their quotas, log directories and ports are reachable by every agent you start. Each agent works in its own worktree and branch with the isolation the gate input names; every brief points to it.
-- **Counts come from the ledger script.** Every number of findings you write in a report, a decision or the MR description comes from `scripts/findings.mjs summary`.
+- **Counts come from the ledger script.** Every number of findings you write in a report, a decision or the MR description comes from cross-review's `scripts/findings.mjs summary`.
 
 ## Where things go
 
@@ -56,8 +56,8 @@ Start the review and the runtime verification together on the same head. They ne
 
 ### Review
 
-1. **Initial review.** One reviewer from another model family over the whole review scope, started read-only as [Cross-model calls](../core-spec/references/cross-model.md) shows; its final reply is its full report, saved to the reply file. One fresh subagent per area. Each gets [review-brief.md](references/review-brief.md), `gate.md` and its area. When no other-family CLI can be used, run every reviewer in a fresh session of your model and say so in the report.
-2. **Cross-exam.** Give each side the other side's report, in the same sessions, under the cross-exam part of the review brief. Put every finding into `findings.tsv` (format in the header of [findings.mjs](scripts/findings.mjs)) with verdict `PENDING`, and mark duplicates with `same_as`.
+1. **Initial review.** One reviewer from another model family over the whole review scope, started read-only as [Cross-model calls](../core-spec/references/cross-model.md) shows; its final reply is its full report, saved to the reply file. One fresh subagent per area. Each gets cross-review's [review-brief.md](../cross-review/references/review-brief.md), `gate.md` and its area. When no other-family CLI can be used, run every reviewer in a fresh session of your model and say so in the report.
+2. **Cross-exam.** Give each side the other side's report, in the same sessions, under the cross-exam part of the review brief. Put every finding into `findings.tsv` (format in the header of cross-review's [findings.mjs](../cross-review/scripts/findings.mjs)) with verdict `PENDING`, and mark duplicates with `same_as`.
 3. **Independent check.** Start one fresh subagent per area with [checker-brief.md](references/checker-brief.md), the initial reports for that area and `gate.md`. Leave out the cross-exam and the ledger. Record their verdicts and final severities in the ledger. Their verdicts settle every finding; their out-of-scope items enter the ledger as new rows with source `checker`.
 
 When a review finding and a runtime failure point at the same defect, start its fix without waiting for the checker; if the checker then rejects it, close the sub-MR.
@@ -102,7 +102,7 @@ Fix what the round confirms as in step 3; the next round reviews those fixes. Ru
 
 ## Done criteria
 
-1. `node <this Skill's directory>/scripts/findings.mjs check <findings.tsv> --final` exits 0, or 3 with every blocked item recorded in `decisions.md`.
+1. `node <cross-review's directory>/scripts/findings.mjs check <findings.tsv> --final` exits 0, or 3 with every blocked item recorded in `decisions.md`.
 2. CI passes on the final head.
 3. Runtime verification passes on the final head. On an MR delivered with deliver: the independent verification gives PASS, and deliver's `check-delivery.mjs` (its done criterion 3, with `--owner <your model ID>`) exits 0. On any other MR: the chosen level passes, apart from scenarios left off the list with a reason and results recorded as accepted by design in `decisions.md`. Either may instead be UNVERIFIED, with what is missing, such as an environment the app needs or a model from another family to call.
 4. The shared-state snapshots match, or every difference is explained and restored.

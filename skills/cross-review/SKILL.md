@@ -5,9 +5,9 @@ description: Cross-reviews an existing change (MR/PR, branch or commit range) wi
 
 # Cross-review a change
 
-You own the review of one change: pin it, start two reviewers, run their cross-exam, settle every finding and report. The two reviewers are a fresh subagent of your model and a model from another family through its CLI. You are the arbiter: where they disagree, you read the code at the head and decide. Before merging a large MR, when the review should also run the app and fix through sub-MRs until clean, [merge-gate](../merge-gate/SKILL.md) does that.
+You own the review of one change: pin it, start two reviewers, run their cross-exam, settle every finding and report. The two reviewers are a fresh subagent of your model and a model from another family through its CLI. You are the arbiter: where they disagree, you read the code at the head and decide.
 
-The reviewers work from merge-gate's [review brief](../merge-gate/references/review-brief.md): what to review, the fields of each finding, the severity scale, the cross-exam and the boundary. Pass on the user's own instructions about scope and focus as written.
+The reviewers work from the [review brief](references/review-brief.md): what to review, the fields of each finding, the severity scale, the cross-exam and the boundary. Pass on the user's own instructions about scope and focus as written.
 
 ## 1. Pin the change
 
@@ -47,14 +47,14 @@ Done when both cross-exams are saved.
 
 ## 4. Ledger
 
-Write `findings.tsv` in the format of merge-gate's [findings.mjs](../merge-gate/scripts/findings.mjs) header: one row per finding, source `S` or `C`, duplicates marked with `same_as`. Settle each finding from the two cross-exams:
+Write `findings.tsv` in the format of the [findings.mjs](scripts/findings.mjs) header: one row per finding, source `S` or `C`, duplicates marked with `same_as`. Settle each finding from the two cross-exams:
 
 - **CONFIRMED** when the other side accepts its fact and the reporter stands by it. The severity is the one both sides accept; otherwise you set it by the brief's scale. Where they disagree on the minimal fix, write the fix you accept in `note`.
 - **REJECTED** when the reporter withdraws it, or when you read the code at the head and find it is not real; give the reason in `note`.
 - A finding one side rejects or asks evidence for, and the other still holds, is yours to settle: read the cited code and run the probe at the head, then mark it CONFIRMED or REJECTED. When the evidence cannot be obtained here, mark it CANNOT_VERIFY and name what is missing.
 - A trade-off the user must decide (product scope, a migration strategy, a behavior the requirement leaves open) gets status `blocked` with the question in `note`.
 
-Confirmed findings start as status `open`. `node <merge-gate's directory>/scripts/findings.mjs check <findings.tsv>` exits 0, and every count you report comes from its `summary`.
+Confirmed findings start as status `open`. `node <this Skill's directory>/scripts/findings.mjs check <findings.tsv>` exits 0, and every count you report comes from its `summary`.
 
 Done when no row is PENDING and the check exits 0.
 

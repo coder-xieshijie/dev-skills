@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Checks and counts the merge gate's findings ledger, a TSV file with one row
+// Checks and counts a cross review's findings ledger, a TSV file with one row
 // per finding.
 //
 //   node findings.mjs check <findings.tsv> [--final]
 //   node findings.mjs summary <findings.tsv> [--json]
 //
 // Columns, in this order, tab-separated, first line is the header:
-//   id        unique, e.g. CX-01, SA2-03, RUN-01
-//   source    who reported it: a reviewer prefix, runtime, delta-review, checker
+//   id        unique, e.g. S-01, C-03
+//   source    who reported it: the reviewer's ID prefix, S or C
 //   area      the review area it belongs to
 //   title     one line
 //   location  file:line or scenario id
@@ -15,19 +15,19 @@
 //   verdict   PENDING, CONFIRMED, REJECTED or CANNOT_VERIFY
 //   severity  final severity P0-P3; required once CONFIRMED
 //   same_as   id of the row this one duplicates, or empty
-//   fix       the sub-MR that fixes it, e.g. !123 or #45
+//   fix       the commit or MR that fixes it, e.g. 1a2b3c4 or !123
 //   status    open, fixing, merged, deferred, blocked or rejected
 //   note      why deferred or blocked, and what unblocks it
 // Lines starting with # and empty lines are ignored. A row with same_as is
 // counted once, through the row it names.
 //
 // check exits 0 when the ledger is well formed, 1 with one line per problem.
-// With --final it also applies the gate rules: no PENDING rows; a duplicate
+// With --final it also applies the closing rules: no PENDING rows; a duplicate
 // has the same verdict as the row it names; every confirmed P0-P2 finding is
 // merged or blocked; every confirmed P3 is merged or deferred; every
 // CANNOT_VERIFY row is blocked (proposed P0-P2) or deferred (P3), with a note.
-// It exits 3 when the rules hold but some rows are blocked, so the MR still
-// waits on them. summary prints counts as a Markdown table, or JSON. Exit 2
+// It exits 3 when the rules hold but some rows are blocked, so the change
+// still waits on them. summary prints counts as a Markdown table, or JSON. Exit 2
 // on usage errors. Zero dependencies.
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -90,10 +90,10 @@ export function check(rows, { final = false } = {}) {
     if (r.verdict === "CONFIRMED" && !r.severity) problems.push(`${at}: a CONFIRMED finding needs a severity`);
     if (r.verdict === "REJECTED" && r.status !== "rejected") problems.push(`${at}: a REJECTED finding has status rejected`);
     if (r.status === "rejected" && r.verdict !== "REJECTED") problems.push(`${at}: status rejected needs verdict REJECTED`);
-    if (["fixing", "merged"].includes(r.status) && !r.fix) problems.push(`${at}: status ${r.status} needs the fixing sub-MR in fix`);
+    if (["fixing", "merged"].includes(r.status) && !r.fix) problems.push(`${at}: status ${r.status} needs the fixing commit or MR in fix`);
     if (["deferred", "blocked"].includes(r.status) && !r.note) problems.push(`${at}: status ${r.status} needs a note saying why and what unblocks it`);
     if (final) {
-      if (r.verdict === "PENDING") problems.push(`${at}: still PENDING; every finding needs a verdict before the gate ends`);
+      if (r.verdict === "PENDING") problems.push(`${at}: still PENDING; every finding needs a verdict before the review ends`);
       if (r.verdict === "CONFIRMED" && MUST_FIX.includes(r.severity)) {
         if (r.status === "blocked") blocked.push(r);
         else if (r.status !== "merged") problems.push(`${at}: confirmed ${r.severity} must be merged or blocked, is ${r.status}`);

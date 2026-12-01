@@ -1,4 +1,4 @@
-// Cases for findings.mjs. Run: node --test skills/merge-gate/scripts/findings.test.mjs
+// Cases for findings.mjs. Run: node --test skills/cross-review/scripts/findings.test.mjs
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -58,7 +58,7 @@ test("duplicate ids, bad enums and missing fields are reported", () => {
   ));
   const text = check(rows).problems.join("\n");
   assert.match(text, /needs a severity/);
-  assert.match(text, /needs the fixing sub-MR/);
+  assert.match(text, /needs the fixing commit or MR/);
   assert.match(text, /id also on line/);
   assert.match(text, /verdict must be one of/);
   assert.match(text, /status must be one of/);

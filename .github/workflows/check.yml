@@ -37,7 +37,7 @@ jobs:
         with:
           node-version: 24
       - run: node --test skills/core-spec/scripts/clauses.test.mjs
-  merge-gate-check:
+  cross-review-check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test skills/merge-gate/scripts/findings.test.mjs
+      - run: node --test skills/cross-review/scripts/findings.test.mjs
   repo-readiness-kit:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -12,7 +12,7 @@ Same as reviewers: leave the checkout's files, HEAD and external systems unchang
 
 1. Open the code at the current head and follow the call chain the finding claims, or the evidence of a runtime failure to the code that causes it. Rerun its probe or write your own when the code alone does not settle it.
 2. Give a verdict: `CONFIRMED` (the failure scenario happens at the current head), `REJECTED` (it does not; say what prevents it), or `CANNOT_VERIFY` (name the evidence that is missing).
-3. For a confirmed finding, give its final severity by the scale in [review-brief.md](review-brief.md#severity-scale), whatever the reviewer proposed.
+3. For a confirmed finding, give its final severity by the scale in [review-brief.md](../../cross-review/references/review-brief.md#severity-scale), whatever the reviewer proposed.
 4. Check the proposed fix: is it the smallest correct one, and does it name every caller, contract, test and doc it touches? Write the fix you would accept.
 
 Every finding you own gets a row; when two findings are the same defect, confirm one and mark the other with its ID.
