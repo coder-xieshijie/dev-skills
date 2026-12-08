@@ -8,7 +8,7 @@
     paper (#FAF8F7) with light silver-stone card borders (#DFD3D1).
   - Skins: skin('light') clean document ground (default), skin('dark') obsidian ground, skin('poster') 24px gradient
     mat around a 22px rounded white sheet. Coordinates inside main() stay identical across all three skins.
-  - Three-family typography: serif titles & italic callouts, sans-serif node names, monospace technical sublabels.
+  - Anthropic Sans primary typography: Anthropic Sans for titles, headings & entity cards, monospace for technical tokens, and serif for italic callouts (customizable via fonts()).
   - Zero external network dependencies: renders offline deterministically via scripts/render.mjs and records geometry
     in window.__diagram for scripts/layout-check.mjs.
   - Copy with `node scripts/main.mjs new <fig>.html --size WxH`, and edit only main() at the bottom.
@@ -17,14 +17,20 @@
 <head>
 <meta charset="utf-8">
 <style>
+  :root {
+    --font-sans: 'Anthropic Sans', 'Anthropic Sans Text', 'Geist', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
+    --font-serif: 'Instrument Serif', 'Anthropic Serif', Georgia, 'Times New Roman', Times, 'STZhongsong', '华文中宋', 'Songti SC', 'SimSun', 'Noto Serif SC', serif;
+    --font-mono: 'Geist Mono', 'Anthropic Mono Web', 'SF Mono', ui-monospace, Menlo, Monaco, Consolas, 'Liberation Mono', 'PingFang SC', 'Noto Sans CJK SC', monospace;
+  }
   * { box-sizing: border-box; }
-  body {
+  body, svg {
     margin: 0;
     background: #faf8f7;
     color: #1f1a1c;
-    font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
+  svg { background: transparent; }
   .stage {
     position: relative;
     display: inline-block;
@@ -50,21 +56,21 @@
     pointer-events: none;
     line-height: 1.26;
   }
-  /* Three editorial font roles: serif (titles & callouts), sans (entity names), mono (technical tokens) */
+  /* Editorial font roles: Anthropic Sans primary (.ti / .bd), monospace technical tokens (.mono), serif callouts (.serif) */
   .serif {
-    font-family: 'Instrument Serif', Georgia, 'Times New Roman', Times, 'STZhongsong', '华文中宋', 'Songti SC', 'SimSun', 'Noto Serif SC', serif;
+    font-family: var(--font-serif);
   }
   .ti {
-    font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
+    font-family: var(--font-sans);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.012em;
   }
   .bd {
-    font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
+    font-family: var(--font-sans);
     font-weight: 400;
   }
   .mono {
-    font-family: 'Geist Mono', 'SF Mono', ui-monospace, Menlo, Monaco, Consolas, 'Liberation Mono', 'PingFang SC', 'Noto Sans CJK SC', monospace;
+    font-family: var(--font-mono);
     font-weight: 500;
   }
 </style>
@@ -309,6 +315,14 @@ function skin(mode = 'light', opts = {}) {
 
 function dottedPaper(on = true) {
   if (dotRect) dotRect.style.display = on ? 'block' : 'none';
+}
+
+// Override any of the three font stacks inside main(): fonts({ sans: "'Custom Sans', sans-serif", mono: "..." })
+function fonts(o = {}) {
+  const root = document.documentElement.style;
+  if (o.sans) root.setProperty('--font-sans', o.sans);
+  if (o.serif) root.setProperty('--font-serif', o.serif);
+  if (o.mono) root.setProperty('--font-mono', o.mono);
 }
 
 // Initialize default clean light document skin with Sunset Coral focal accent.
@@ -590,9 +604,12 @@ const pair = (primary, secondary, size = 13) =>
 const pairInline = (primary, secondary, size = 14) =>
   secondary ? `${primary}&emsp;<span style="font-size:${size}px;font-weight:400">${secondary}</span>` : primary;
 
-// Editorial Serif Title & Subtitle
-function title(text, x = 60, y = 72, size = 36) {
-  const d = plain({ text, x, y: y - Math.round(size * 0.88), w: 'fit', color: C.title, size, weight: 600, align: 'left', serif: true });
+// Editorial Title & Subtitle (defaults to primary Anthropic Sans; pass { serif: true } for serif display titles)
+function title(text, x = 60, y = 72, size = 34, o = {}) {
+  const useSerif = !!o.serif;
+  const d = plain({ text, x, y: y - Math.round(size * 0.88), w: 'fit', color: C.title, size,
+                    weight: o.weight ?? (useSerif ? 600 : 700), align: 'left', serif: useSerif });
+  if (!useSerif) d.style.letterSpacing = '-0.02em';
   return d.offsetWidth;
 }
 
@@ -601,7 +618,7 @@ function subtitle(text, x = 60, y = 108, size = 18) {
   return d.offsetWidth;
 }
 
-// Full editorial header: uppercase pill eyebrow + serif heading + optional subtitle + hairline divider
+// Full editorial header: uppercase pill eyebrow + primary heading + optional subtitle + hairline divider
 function header(eyebrow, heading, o = {}) {
   const x = o.x ?? 60, top = o.y ?? 32, ruleW = o.w ?? (W - x * 2);
   let curY = top;
@@ -612,7 +629,10 @@ function header(eyebrow, heading, o = {}) {
     svgEl('rect', { x, y: curY, width: pw, height: ph, rx: ph / 2, fill: c.fill, stroke: c.soft || c.stroke, 'stroke-width': 1 }, LAYERS.shapes);
     curY += ph + 12;
   }
-  const hd = plain({ text: heading, x, y: curY, w: ruleW, color: C.title, size: o.size || 32, weight: 600, align: 'left', serif: true });
+  const useSerif = !!o.serif;
+  const hd = plain({ text: heading, x, y: curY, w: ruleW, color: C.title, size: o.size || 30,
+                     weight: o.weight ?? (useSerif ? 600 : 700), align: 'left', serif: useSerif });
+  if (!useSerif) hd.style.letterSpacing = '-0.02em';
   curY += hd.offsetHeight + 6;
   if (o.subtitle) {
     const sb = plain({ text: o.subtitle, x, y: curY, w: ruleW, color: C.subtitle, size: o.subSize || 16, align: 'left' });
@@ -889,7 +909,7 @@ function branch(d, target, answer, o = {}) {
 // ============================================================
 function notes(x, y, w, heading, items, cols = 4, gap = 32) {
   svgEl('line', { x1: x, y1: y, x2: x + w, y2: y, stroke: C.rule, 'stroke-width': 1 }, LAYERS.frames);
-  const hd = plain({ text: heading, x, y: y + 14, w: 'fit', color: C.title, size: 17, weight: 600, align: 'left', serif: true });
+  const hd = plain({ text: heading, x, y: y + 14, w: 'fit', color: C.title, size: 17, weight: 700, align: 'left' });
   const colW = (w - gap * (cols - 1)) / cols;
   let rowY = y + 14 + hd.offsetHeight + 14;
   for (let r = 0; r < items.length; r += cols) {
@@ -914,7 +934,7 @@ function legend(x, y, items, cols = 4, colW = 260, heading = 'Legend') {
     const ix = x + (i % cols) * colW, iy = y + Math.floor(i / cols) * 52;
     svgEl('rect', { x: ix, y: iy, width: 28, height: 20, rx: 6, fill: c.fill, stroke: c.stroke, 'stroke-width': c.focal ? 1.8 : 1.4 }, LAYERS.shapes);
     plain({ text: it.n, x: ix + 38, y: iy - 1, w: colW - 48, color: c.accentText || c.text || C.ink, size: 15, weight: 700, align: 'left' });
-    if (it.z) plain({ text: it.z, x: ix + 38, y: iy + 20, w: colW - 48, color: C.caption, size: 12.5, align: 'left', mono: true });
+    if (it.z) plain({ text: it.z, x: ix + 38, y: iy + 20, w: colW - 48, color: C.caption, size: 13.5, align: 'left', mono: true });
   });
 }
 
@@ -954,6 +974,7 @@ function main() {
   node(PX(3), 600, 230, 100, C.store, '正排库', '标题 · 摘要 · 字段', { size: 18 });
   [PX(0) + 115, PX(1) + 55, PX(1) + 175, PX(2) + 115, PX(3) + 115].forEach((x) => arrow(x, 598, x, 454));
 }
+
 main();
 window.__renderDone = true;
 </script>
