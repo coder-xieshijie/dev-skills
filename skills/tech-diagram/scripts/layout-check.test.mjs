@@ -163,3 +163,20 @@ test('cjk-punct: half-width punctuation next to Chinese and full-width brackets'
   assert.deepEqual(wtypes(t('1k token: 13px, ok; 12:30')), []);
   assert.deepEqual(wtypes(t('覆盖范围：第 1 轮 (UTC)')), []);
 });
+
+test('editorial style: allows serif + sans + mono, rejects handwriting fonts and shadows', () => {
+  const edTypes = (geom) => checkLayout({ stage, style: 'editorial', ...geom }).map((i) => i.type);
+  assert.deepEqual(edTypes({
+    texts: [
+      { x: 20, y: 20, w: 120, h: 24, text: 'Title', fonts: ['Instrument Serif', 'Songti SC'] },
+      { x: 20, y: 60, w: 120, h: 20, text: 'Order API', fonts: ['Geist', 'PingFang SC'] },
+      { x: 20, y: 95, w: 120, h: 16, text: 'POST /orders', fonts: ['SF Mono', 'Menlo'] },
+    ],
+  }), []);
+  assert.deepEqual(edTypes({
+    texts: [{ x: 20, y: 20, w: 100, h: 20, text: 'Note', fonts: ['Caveat'] }],
+  }), ['font']);
+  assert.deepEqual(edTypes({
+    shadows: [{ target: 'rect', detail: 'drop-shadow' }],
+  }), ['shadow']);
+});

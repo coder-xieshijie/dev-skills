@@ -1,23 +1,24 @@
 // Layout checks for a rendered diagram. Pure functions over the geometry that render.mjs collects
 // from the page, so they can be tested without a browser.
 //
-// Input: { stage: { w, h }, kind, boxes, frames, lines, texts, tags }
-//   kind:   what main() declared with kind(): architecture | flow | overview | tree | sequence | lifecycle, or null
-//   boxes:  [{ x, y, w, h }]                       closed shapes drawn by the helpers
+// Input: { stage: { w, h }, style, kind, boxes, frames, lines, texts, tags, shadows }
+//   style:  'editorial' (rounded SVG design system: serif + sans + mono allowed, no shadows, no handwriting)
+//           or 'handdrawn' (rough.js sketchbook: serif print fonts only). Defaults to 'handdrawn' when omitted
+//           so direct unit tests on raw geometry keep their original serif check.
+//   kind:   what main() declared with kind(): architecture | flow | overview | tree | sequence | lifecycle | ..., or null
+//   boxes:  [{ x, y, w, h }]                       closed shapes drawn by the helpers or SVG nodes
 //   frames: [{ x, y, w, h }]                       dashed zone boundaries
-//   lines:  [{ x1, y1, x2, y2, kind, route }]      kind: arrow | frame | lifeline | timeline;
+//   lines:  [{ x1, y1, x2, y2, kind, route }]      kind: arrow | frame | lifeline | timeline | mark;
 //                                                  segments of one arrow or route share `route`
-//   texts:  [{ x, y, w, h, text, bg, frame, fonts, size }] painted text extent; bg = has an ivory background,
-//                                                  frame = the label of a frame, sitting on its top edge,
-//                                                  size = smallest font size in the label, px
-//   tags:   [{ tag, text, x, y }]                  elements in a label other than b, br, span, div, i, sub,
-//                                                  sup: label text like <task-report> that the browser parsed
-//                                                  as a tag and did not draw
+//   texts:  [{ x, y, w, h, text, bg, frame, fonts, size }] painted text extent
+//   tags:   [{ tag, text, x, y }]                  unexpected HTML elements inside label markup
+//   shadows:[{ target, detail }]                   drop-shadow / box-shadow / feDropShadow hits (editorial forbids them)
+//
 // Output of checkLayout: [{ type, message }], issues that fail the check.
 // Output of checkWarnings: [{ type, message }], layout quality hints that do not fail it.
 
 const TOL = 2;        // px a text may touch a border without counting as crossing it
-const BOX_INSET = 6;  // px an arrow may enter a box it does not start or end at (rough strokes wobble)
+const BOX_INSET = 6;  // px an arrow may enter a box it does not start or end at
 const EDGE_GAP = 6;   // px of side clearance text inside a box needs
 const END_REACH = 14; // px around an arrow's first and last point that counts as "at" a box
 
@@ -40,7 +41,7 @@ function pointIn(r, x, y, pad = 0) {
   return x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
 }
 
-// Liang–Barsky clipping: does the segment pass through the rectangle's interior?
+// Liang-Barsky clipping: does the segment pass through the rectangle's interior?
 export function segmentHitsRect(s, r) {
   if (r.w <= 0 || r.h <= 0) return false;
   const dx = s.x2 - s.x1, dy = s.y2 - s.y1;
@@ -55,10 +56,11 @@ export function segmentHitsRect(s, r) {
   return t1 - t0 > 1e-6;
 }
 
-const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}️/u;
+const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
 const NON_SERIF = /sans|PingFang|Hei|Hiragino|Helvetica|Arial|YaHei|Emoji|Kai|Caveat|Comic|Hand|Script|Cursive/i;
+const HANDWRITING = /Emoji|Kai|Kaiti|STKaiti|Caveat|Comic|Hand|Script|Cursive|Brush|Chalk/i;
 
-export function checkLayout({ stage, boxes = [], frames = [], lines = [], texts = [], tags = [] }) {
+export function checkLayout({ stage, style = 'handdrawn', boxes = [], frames = [], lines = [], texts = [], tags = [], shadows = [] }) {
   const issues = [];
   const add = (type, message) => issues.push({ type, message });
   const canvas = { x: 0, y: 0, w: stage.w, h: stage.h };
@@ -72,22 +74,20 @@ export function checkLayout({ stage, boxes = [], frames = [], lines = [], texts 
     }
   }
 
-  // A line through text that has no background to mask it. A label on ivory may sit on an arrow or a
-  // lifeline, but not on a zone boundary: it would hide where the zone ends.
+  // A line through text that has no background mask, or any label sitting on a zone boundary unless it is the frame's own title
   for (const t of texts) {
     if (t.frame) continue;
     const hit = lines.find((s) => (!t.bg || s.kind === 'frame') && segmentHitsRect(s, inset(t, TOL)));
     if (hit) add('line-through-text', `${/^[aeiou]/.test(hit.kind) ? 'an' : 'a'} ${hit.kind} line crosses "${short(t.text)}" ${fmt(t)}`);
   }
 
-  // Text that straddles a box border (spills out of its node, or onto a neighbour)
+  // Text that straddles a box border
   for (const t of texts) {
     for (const b of boxes) {
       if (intersectArea(inset(t, TOL), b) > 0 && !contains(b, t, TOL)) {
         add('text-crosses-box', `"${short(t.text)}" ${fmt(t)} crosses the border of the box at ${fmt(b)}`);
         break;
       }
-      // Inside, but against a side: rough strokes wobble a few px, so the text looks like it touches the line
       if (contains(b, t, TOL) && Math.min(t.x - b.x, b.x + b.w - (t.x + t.w)) < EDGE_GAP && t.w > b.w / 2) {
         add('text-touches-border', `"${short(t.text)}" ${fmt(t)} runs to the side of the box at ${fmt(b)}; widen the box or shorten the text`);
         break;
@@ -117,14 +117,26 @@ export function checkLayout({ stage, boxes = [], frames = [], lines = [], texts 
     if (!contains(canvas, r, 1)) add('off-canvas', `${r.text ? `"${short(r.text)}"` : 'a shape'} ${fmt(r)} extends past the ${stage.w}x${stage.h} canvas`);
   }
 
-  // Emoji and non-serif fonts
+  // Emoji and style-appropriate font discipline
   for (const t of texts) {
     if (EMOJI.test(t.text)) add('emoji', `"${short(t.text)}" contains an emoji`);
-    const bad = (t.fonts || []).filter((f) => NON_SERIF.test(f));
-    if (bad.length) add('font', `"${short(t.text)}" renders in ${bad.join(', ')}, not a serif font`);
+    if (style === 'editorial') {
+      const bad = (t.fonts || []).filter((f) => HANDWRITING.test(f));
+      if (bad.length) add('font', `"${short(t.text)}" renders in ${bad.join(', ')}, a handwriting or script font`);
+    } else {
+      const bad = (t.fonts || []).filter((f) => NON_SERIF.test(f));
+      if (bad.length) add('font', `"${short(t.text)}" renders in ${bad.join(', ')}, not a serif font`);
+    }
   }
 
-  // Text the browser took for an HTML tag: it is not drawn, and a label holding only it has no extent at all
+  // Editorial diagrams forbid drop-shadows and box-shadows
+  if (style === 'editorial') {
+    for (const sh of shadows) {
+      add('shadow', `${sh.target} uses a shadow (${sh.detail}); editorial diagrams use flat borders without shadows`);
+    }
+  }
+
+  // Text the browser took for an HTML tag
   for (const t of tags) {
     add('html-tag', `${t.text ? `"${short(t.text)}"` : 'an empty label'} at (${Math.round(t.x)},${Math.round(t.y)}) ` +
       `contains <${t.tag}>, which the browser parsed as a tag and did not draw; write it as &lt;${t.tag}&gt;`);
@@ -136,21 +148,20 @@ export function checkLayout({ stage, boxes = [], frames = [], lines = [], texts 
 // ---------------------------------------------------------------------------------------------
 // Warnings: what makes a figure read as cluttered without being wrong. They do not change the exit code.
 
-const END_GAP = 8;             // px from a segment's end within which two arrows touch rather than cross
-const DETOUR_RATIO = 1.8;      // path length over the Manhattan distance between an arrow's ends
-const DETOUR_MIN = 200;        // px of extra length below which a loop is a local turn, not a detour
-const MIN_DISPLAY_PX = 8;      // smallest readable text once the figure is scaled to the display width
-const MARGIN_MAX = 120;        // px of empty canvas beyond which a side is a margin to trim
-const RIGHT_ANGLE_KINDS = new Set(['architecture', 'flow', 'overview', 'tree']);
+const END_GAP = 8;
+const DETOUR_RATIO = 1.8;
+const DETOUR_MIN = 200;
+const MIN_DISPLAY_PX = 8;
+const MARGIN_MAX = 120;
+const RIGHT_ANGLE_KINDS = new Set(['architecture', 'architecture-delta', 'flow', 'flowchart', 'overview', 'tree', 'org-chart', 'deployment']);
 
 const isDiagonal = (s) => Math.min(Math.abs(s.x2 - s.x1), Math.abs(s.y2 - s.y1)) > 2;
 const len = (s) => Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
 const at = (x, y) => `(${Math.round(x)},${Math.round(y)})`;
 
-// Where two segments cross, or null when they do not or only touch near an end
 export function crossPoint(a, b) {
   const d = (a.x2 - a.x1) * (b.y2 - b.y1) - (a.y2 - a.y1) * (b.x2 - b.x1);
-  if (Math.abs(d) < 1e-9) return null;   // parallel or collinear
+  if (Math.abs(d) < 1e-9) return null;
   const t = ((b.x1 - a.x1) * (b.y2 - b.y1) - (b.y1 - a.y1) * (b.x2 - b.x1)) / d;
   const u = ((b.x1 - a.x1) * (a.y2 - a.y1) - (b.y1 - a.y1) * (a.x2 - a.x1)) / d;
   if (t < 0 || t > 1 || u < 0 || u > 1) return null;
@@ -170,7 +181,6 @@ function arrowRoutes(lines) {
 
 const ends = (segs) => `from ${at(segs[0].x1, segs[0].y1)} to ${at(segs[segs.length - 1].x2, segs[segs.length - 1].y2)}`;
 
-// The extent of everything drawn, for the margin warning
 function contentBox({ boxes, frames, lines, texts }) {
   let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
   const take = (x1, y1, x2, y2) => { l = Math.min(l, x1, x2); t = Math.min(t, y1, y2); r = Math.max(r, x1, x2); b = Math.max(b, y1, y2); };
@@ -189,7 +199,6 @@ export function checkWarnings({ stage, kind = null, boxes = [], frames = [], lin
   const add = (type, message) => warnings.push({ type, message });
   const routes = arrowRoutes(lines);
 
-  // Arrows crossing arrows; a crossing of two diagonals is the hardest to follow
   for (let i = 0; i < routes.length; i++) {
     for (let j = i + 1; j < routes.length; j++) {
       let hit = null;
@@ -204,7 +213,6 @@ export function checkWarnings({ stage, kind = null, boxes = [], frames = [], lin
     }
   }
 
-  // Slanted arrow segments in figures whose arrows run at right angles
   if (RIGHT_ANGLE_KINDS.has(kind)) {
     for (const segs of routes) {
       const s = segs.find(isDiagonal);
@@ -213,7 +221,6 @@ export function checkWarnings({ stage, kind = null, boxes = [], frames = [], lin
     }
   }
 
-  // Arrows that travel much further than the distance between their ends
   for (const segs of routes) {
     const first = segs[0], last = segs[segs.length - 1];
     const path = segs.reduce((n, s) => n + len(s), 0);
@@ -224,7 +231,6 @@ export function checkWarnings({ stage, kind = null, boxes = [], frames = [], lin
     }
   }
 
-  // Text too small once the figure is scaled down to the width it is read at
   const factor = Math.min(1, displayWidth / stage.w);
   const small = texts.filter((t) => t.size && t.size * factor < MIN_DISPLAY_PX).sort((a, b) => a.size - b.size);
   if (small.length) {
@@ -234,7 +240,6 @@ export function checkWarnings({ stage, kind = null, boxes = [], frames = [], lin
       `use at least ${need}px or a narrower canvas`);
   }
 
-  // Empty canvas around the drawing
   const c = contentBox({ boxes, frames, lines, texts });
   if (c) {
     const m = { left: c.l, top: c.t, right: stage.w - c.r, bottom: stage.h - c.b };
@@ -252,7 +257,6 @@ export function checkWarnings({ stage, kind = null, boxes = [], frames = [], lin
     }
   }
 
-  // Half-width punctuation in Chinese text, and full-width brackets anywhere
   for (const t of texts) {
     const found = new Set();
     for (const m of t.text.matchAll(HALF_PUNCT)) found.add(m[1] || m[2]);

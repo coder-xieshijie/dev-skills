@@ -3,16 +3,11 @@
 //
 //   node render.mjs <diagram.html> [--out <file.png>] [--scale 2] [--display-width 1600] [--labels] [--json]
 //
-// Waits for window.__renderDone, sizes the viewport to the .stage element, writes the PNG next to the
-// HTML (or to --out), then runs layout-check.mjs on the geometry the template's helpers recorded and on
-// the fonts Chrome actually used. Prints the issues, then the warnings; exits 1 when there are issues,
-// 2 when rendering failed, with the page's uncaught exceptions and failed requests in the message.
-// Warnings never change the exit code. --display-width is the width the figure is read at, for the
-// small-text warning. --labels also prints every text in the figure, top to bottom, with its position.
-// rough.js is served from assets/vendor/ in place of the CDN URL the HTML names, so rendering does not
-// depend on the CDN; the HTML still loads it from the CDN when opened directly in a browser.
-// No dependencies: Chrome over the DevTools protocol, with Node's built-in WebSocket.
-// Chrome: $CHROME, else the usual macOS / Linux locations.
+// Supports both the default editorial inline-SVG template (assets/diagram.html, including direct inline <svg>
+// figures and poster/dark skins) and the hand-drawn rough.js template (assets/diagram-handdrawn.html).
+// Waits for window.__renderDone (or document completion on static scriptless SVG figures), sizes the viewport
+// to .stage, writes the PNG next to the HTML (or to --out), then runs layout-check.mjs on the recorded shapes,
+// SVG text elements, HTML labels, shadows and platform fonts Chrome actually used.
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -23,7 +18,6 @@ import { checkLayout, checkWarnings } from './layout-check.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-// CDN URLs the template names, served from the Skill instead. The bytes match the HTML's integrity hash.
 export const VENDORED = {
   'https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js': join(here, '../assets/vendor/rough.js'),
 };
@@ -39,23 +33,28 @@ export function findChrome() {
   return CHROME_PATHS.find((p) => existsSync(p)) || null;
 }
 
-// In-page collector: geometry the helpers recorded plus the painted extent of every label.
+// In-page collector: geometry the helpers recorded plus HTML labels, SVG <text> nodes and shadow checks.
+// In poster skin, .sheet is the inner W x H coordinate plane while .stage includes the 24px gradient mat.
 const COLLECT = `(() => {
-  const g = window.__diagram || { boxes: [], frames: [], lines: [] };
-  const st = document.querySelector('.stage').getBoundingClientRect();
+  const hasG = !!window.__diagram;
+  const g = window.__diagram || { style: 'editorial', boxes: [], frames: [], lines: [] };
+  const style = g.style || (document.querySelector('canvas#c') ? 'handdrawn' : 'editorial');
+  const rootEl = document.querySelector('.sheet') || document.querySelector('.stage') || document.querySelector('svg');
+  const st = rootEl.getBoundingClientRect();
   const rel = (r) => ({ x: r.left - st.left, y: r.top - st.top, w: r.width, h: r.height });
   const texts = [];
-  document.querySelectorAll('#labels > .label').forEach((el, i) => {
-    el.dataset.ldx = i;
+  let ldx = 0;
+
+  document.querySelectorAll('#labels > .label').forEach((el) => {
+    const idx = ldx++;
+    el.dataset.ldx = idx;
     let r, size = Infinity;
-    // Smallest font size among the label's text nodes, for the small-text warning
     const sizes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = sizes.nextNode(); n; n = sizes.nextNode()) {
       if (n.textContent.trim()) size = Math.min(size, parseFloat(getComputedStyle(n.parentElement).fontSize));
     }
     if (el.dataset.bg) r = el.getBoundingClientRect();
     else {
-      // Union of the glyph boxes of every text node: block children span the full width, glyphs do not
       let l = Infinity, t = Infinity, rr = -Infinity, bb = -Infinity;
       const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -67,10 +66,41 @@ const COLLECT = `(() => {
       }
       r = l === Infinity ? { left: 0, top: 0, width: 0, height: 0 } : { left: l, top: t, width: rr - l, height: bb - t };
     }
-    if (r.width && r.height) texts.push(Object.assign(rel(r), { text: el.innerText.replace(/\\s+/g, ' ').trim(), bg: !!el.dataset.bg,
-      frame: !!el.dataset.frame, idx: i, size: size === Infinity ? null : size }));
+    if (r.width && r.height) {
+      texts.push(Object.assign(rel(r), {
+        text: el.innerText.replace(/\\s+/g, ' ').trim(),
+        bg: !!el.dataset.bg, frame: !!el.dataset.frame, idx, size: size === Infinity ? null : size,
+      }));
+    }
   });
-  // Elements in label text that the helpers do not produce: a literal like <task-report> parsed as a tag
+
+  // Also collect direct SVG <text> nodes (used by custom chart types: radar, polar, sankey, packet, etc.)
+  rootEl.querySelectorAll('svg text').forEach((el) => {
+    if (el.closest('defs, symbol')) return;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return;
+    const raw = (el.textContent || '').replace(/\\s+/g, ' ').trim();
+    if (!raw) return;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const idx = ldx++;
+    el.dataset.ldx = idx;
+    const prev = el.previousElementSibling;
+    const hasMask = !!el.dataset.bg || (prev && prev.tagName.toLowerCase() === 'rect' && prev.dataset.bg === '1');
+    texts.push(Object.assign(rel(r), {
+      text: raw, bg: hasMask, frame: !!el.dataset.frame, idx, size: parseFloat(cs.fontSize) || null,
+    }));
+  });
+
+  // If a static SVG figure recorded no helper boxes, harvest explicit [data-role="bounds"] or [data-box] rects
+  const boxes = g.boxes.filter((b) => !b.text).slice();
+  if (!hasG) {
+    rootEl.querySelectorAll('svg rect[data-role="bounds"], svg rect[data-box]').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height) boxes.push(rel(r));
+    });
+  }
+
   const allowed = new Set(['B', 'BR', 'SPAN', 'DIV', 'I', 'SUB', 'SUP']);
   const tags = [];
   document.querySelectorAll('#labels > .label').forEach((el) => {
@@ -80,9 +110,23 @@ const COLLECT = `(() => {
       tags.push({ tag: c.tagName.toLowerCase(), text: el.innerText.replace(/\\s+/g, ' ').trim(), x: r.left - st.left, y: r.top - st.top });
     });
   });
+
+  const shadows = [];
+  if (style === 'editorial') {
+    const scope = document.querySelector('.stage') || rootEl;
+    scope.querySelectorAll('feDropShadow').forEach(() => shadows.push({ target: '<feDropShadow>', detail: 'SVG filter shadow' }));
+    [scope, ...scope.querySelectorAll('*')].forEach((el) => {
+      const cs = getComputedStyle(el);
+      if (cs.boxShadow && cs.boxShadow !== 'none') shadows.push({ target: el.tagName.toLowerCase(), detail: 'box-shadow' });
+      if (cs.filter && cs.filter.includes('drop-shadow')) shadows.push({ target: el.tagName.toLowerCase(), detail: 'drop-shadow' });
+    });
+  }
+
   g.boxes.filter((b) => b.text).forEach((b) => texts.push({ x: b.x, y: b.y, w: b.w, h: b.h, text: b.label, bg: false, size: b.size || null }));
-  return JSON.stringify({ stage: { w: st.width, h: st.height }, kind: g.kind || null, boxes: g.boxes.filter((b) => !b.text),
-                          frames: g.frames, lines: g.lines, texts, tags });
+  return JSON.stringify({
+    stage: { w: st.width, h: st.height }, style, kind: g.kind || null,
+    boxes, frames: g.frames, lines: g.lines, texts, tags, shadows,
+  });
 })()`;
 
 function cdp(wsUrl) {
@@ -101,7 +145,6 @@ function cdp(wsUrl) {
   };
   let closed = null;
   const ready = new Promise((ok, err) => { ws.onopen = ok; ws.onerror = () => err(new Error('DevTools socket failed')); });
-  // Chrome going away mid-session fails every pending and later call instead of leaving them hanging
   ws.onclose = () => {
     closed = new Error('Chrome closed the DevTools connection');
     for (const { err } of pending.values()) err(closed);
@@ -119,7 +162,6 @@ function launch(chrome, extraArgs = []) {
   const profile = mkdtempSync(join(tmpdir(), 'tech-diagram-'));
   const proc = spawn(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
     '--no-default-browser-check', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-    // CI runners often cannot start Chrome's sandbox (restricted user namespaces); local runs keep it.
     ...(process.env.CI ? ['--no-sandbox'] : []), ...extraArgs, 'about:blank'],
     { stdio: ['ignore', 'ignore', 'pipe'] });
   const wsUrl = new Promise((ok, err) => {
@@ -137,7 +179,6 @@ function launch(chrome, extraArgs = []) {
   return { wsUrl, stop };
 }
 
-// Every text in reading order (top to bottom, then left to right), for comparing a figure with its text
 export function labelList(texts) {
   return texts.filter((t) => t.text)
     .map(({ x, y, w, h, text }) => ({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), text }))
@@ -146,30 +187,28 @@ export function labelList(texts) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// One line per uncaught exception: the message and where it was thrown
 function describeException(d) {
   const msg = (d.exception?.description || d.text || 'unknown exception').split('\n')[0];
   const at = d.url ? ` (${basename(d.url)}:${d.lineNumber + 1})` : '';
   return msg + at;
 }
 
-// Why a load did not finish, from what the page reported while loading
 export function loadFailure({ exceptions, failedRequests }, timeoutMs, hasStage) {
   const parts = [];
   if (exceptions.length) parts.push(`the page threw: ${exceptions.join(' | ')}`);
   if (failedRequests.length) parts.push(`requests failed: ${failedRequests.join(' | ')}`);
   if (!parts.length) {
     parts.push(`window.__renderDone was not set within ${timeoutMs / 1000} s` +
-      (hasStage ? ' and the page reported no error' : ': no .stage element'));
+      (hasStage ? ' and the page reported no error' : ' (no .stage element: not a figure made from the template?)'));
   }
   return parts.join('; ');
 }
 
-export async function render(htmlPath, { out, scale = 2, timeoutMs = 20000, chromeArgs = [], displayWidth = 1600 } = {}) {
+export async function render(htmlPath, { out, scale = 2, displayWidth = 1600, timeoutMs = 20000, chromeArgs = [] } = {}) {
   const chrome = findChrome();
-  if (!chrome) throw new Error(process.env.CHROME ? `CHROME=${process.env.CHROME} does not exist`
-                                                   : 'Chrome not found; set CHROME to a Chrome or Chromium binary');
+  if (!chrome) throw new Error('Chrome or Chromium not found; set CHROME=/path/to/chrome');
   const file = resolve(htmlPath);
+  if (!existsSync(file)) throw new Error(`not found: ${file}`);
   const png = resolve(out || join(dirname(file), basename(file).replace(/\.html?$/i, '') + '.png'));
   const browser = launch(chrome, chromeArgs);
   let conn = null;
@@ -185,7 +224,6 @@ export async function render(htmlPath, { out, scale = 2, timeoutMs = 20000, chro
       return r.result.value;
     };
 
-    // What the page reports while loading, reset at each navigation; and vendored files served in place of the CDN
     let seen = { exceptions: [], failedRequests: [], urls: new Map() };
     conn.on((m) => {
       if (m.sessionId !== sessionId) return;
@@ -201,19 +239,19 @@ export async function render(htmlPath, { out, scale = 2, timeoutMs = 20000, chro
         if (!local) { s('Fetch.continueRequest', { requestId }).catch(() => {}); return; }
         s('Fetch.fulfillRequest', {
           requestId, responseCode: 200, body: readFileSync(local).toString('base64'),
-          // The template loads it with crossorigin="anonymous" from a file:// page
           responseHeaders: [{ name: 'Content-Type', value: 'application/javascript; charset=utf-8' },
                             { name: 'Access-Control-Allow-Origin', value: '*' }],
         }).catch(() => {});
       }
     });
 
+    const isReadyExpr = `window.__renderDone === true || (document.readyState === "complete" && !document.querySelector("script") && !!(document.querySelector(".stage svg") || document.querySelector("svg[data-diagram]")))`;
+
     const loadOnce = async () => {
       seen = { exceptions: [], failedRequests: [], urls: new Map() };
       await s('Page.navigate', { url: pathToFileURL(file).href });
       const deadline = Date.now() + timeoutMs;
-      while (!(await evaluate('window.__renderDone === true').catch(() => false))) {
-        // An uncaught exception before __renderDone, with the page loaded, means main() will not finish
+      while (!(await evaluate(isReadyExpr).catch(() => false))) {
         const complete = seen.exceptions.length &&
           await evaluate('document.readyState === "complete"').catch(() => false);
         if (complete || Date.now() > deadline) {
@@ -226,7 +264,6 @@ export async function render(htmlPath, { out, scale = 2, timeoutMs = 20000, chro
       }
       await evaluate('document.fonts.ready.then(() => true)', true);
     };
-    // A failed request can be a passing network fault: try once more before giving up
     const load = async () => {
       try { await loadOnce(); } catch (e) {
         if (!e.network) throw e;
@@ -236,17 +273,16 @@ export async function render(htmlPath, { out, scale = 2, timeoutMs = 20000, chro
     await s('Page.enable'); await s('Network.enable'); await s('Runtime.enable'); await s('DOM.enable'); await s('CSS.enable');
     await s('Fetch.enable', { patterns: Object.keys(VENDORED).map((urlPattern) => ({ urlPattern, requestStage: 'Request' })) });
     await load();
-    const size = await evaluate('(() => { const r = document.querySelector(".stage").getBoundingClientRect(); return [Math.ceil(r.width), Math.ceil(r.height)]; })()');
-    // Reload at the final size and scale so the canvas is drawn at device resolution.
+    const size = await evaluate('(() => { const el = document.querySelector(".stage") || document.querySelector("svg"); const r = el.getBoundingClientRect(); return [Math.ceil(r.width), Math.ceil(r.height)]; })()');
     await s('Emulation.setDeviceMetricsOverride', { width: size[0], height: size[1], deviceScaleFactor: scale, mobile: false });
     await load();
     const geom = JSON.parse(await evaluate(COLLECT));
 
-    // Fonts Chrome actually used for each label
     const { root } = await s('DOM.getDocument', { depth: -1 });
     const fontsByIdx = new Map();
     for (const t of geom.texts.filter((x) => x.idx !== undefined)) {
       const { nodeId } = await s('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-ldx="${t.idx}"]` });
+      if (!nodeId) continue;
       const families = new Set();
       const walk = async (id) => {
         const { fonts } = await s('CSS.getPlatformFontsForNode', { nodeId: id }).catch(() => ({ fonts: [] }));
@@ -316,6 +352,5 @@ async function cli() {
   process.exit(result.issues.length ? 1 : 0);
 }
 
-// Run as a CLI also when called through a symlink (the Skill is usually installed as one)
 const invoked = process.argv[1] && existsSync(process.argv[1]) ? realpathSync(process.argv[1]) : '';
 if (fileURLToPath(import.meta.url) === invoked) cli();

@@ -1,4 +1,5 @@
-// Renders the template and a deliberately broken diagram with Chrome. Skipped when Chrome is not found.
+// Renders both the default editorial SVG template and the hand-drawn rough.js template with Chrome.
+// Skipped when Chrome is not found.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -11,13 +12,14 @@ import { VENDORED, findChrome, loadFailure, render } from './render.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const template = readFileSync(join(here, '../assets/diagram.html'), 'utf8');
-const withMain = (main) =>
-  template.slice(0, template.indexOf('function main() {')) + main + '\n' + template.slice(template.indexOf('main();\nwindow.__renderDone'));
+const handdrawn = readFileSync(join(here, '../assets/diagram-handdrawn.html'), 'utf8');
+const withMain = (tpl, main) =>
+  tpl.slice(0, tpl.indexOf('function main() {')) + main + '\n' + tpl.slice(tpl.indexOf('main();\nwindow.__renderDone'));
 
 const BROKEN = `function main() {
-  node(120, 100, 220, 120, C.user, 'Client', 'web');
-  node(700, 100, 220, 120, C.agent, 'Service', 'core');
-  node(400, 115, 160, 90, C.memory, 'Cache', 'redis');
+  node(120, 100, 220, 120, C.neutral, 'Client', 'web');
+  node(700, 100, 220, 120, C.coral, 'Service', 'core');
+  node(400, 115, 160, 90, C.store, 'Cache', 'redis');
   arrow(340, 160, 698, 160);
   plain({ text: 'first label', x: 120, y: 300, w: 200, size: 18 });
   plain({ text: 'second label', x: 140, y: 305, w: 200, size: 18 });
@@ -26,57 +28,62 @@ const BROKEN = `function main() {
   plain({ text: 'sends   <task-report>', x: 120, y: 400, w: 'fit', size: 18 });
 }`;
 
-// Label markup the helpers allow, and a literal '<' written as an entity
 const MARKUP = `function main() {
-  node(120, 100, 300, 120, C.agent, 'List&lt;T&gt; &amp; <i>more</i>', 'H<sub>2</sub>O · x<sup>2</sup>');
+  node(120, 100, 300, 120, C.coral, 'List&lt;T&gt; &amp; <i>more</i>', 'H<sub>2</sub>O · x<sup>2</sup>');
   plain({ text: pair('&lt;task-report&gt;', '<b>report</b>'), x: 600, y: 120, w: 'fit', size: 18 });
 }`;
 
-// Warnings the page geometry must produce, and the label list
 const WARNED = `function main() {
   kind('flow');
-  node(120, 100, 220, 120, C.user, 'Client', 'web');
-  node(700, 300, 220, 120, C.agent, 'Service', 'core');
+  node(120, 100, 220, 120, C.neutral, 'Client', 'web');
+  node(700, 300, 220, 120, C.coral, 'Service', 'core');
   arrow(340, 160, 698, 360);
   plain({ text: '覆盖范围: 第 1 轮', x: 120, y: 240, w: 'fit', size: 18 });
   plain({ text: 'tiny', x: 120, y: 420, w: 'fit', size: 7 });
 }`;
 
-// The layout helpers, with in-page assertions: a failed one throws, and render() rejects with its message
-const HELPERS = `function main() {
+const EDITORIAL_HELPERS = `function main() {
   kind('flow');
   const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(what + ': ' + JSON.stringify(a)); };
   const cell = grid(80, 120, 3, 2, 240, 110, 160, 120);
   eq(cell(1, 1), { x: 480, y: 350, w: 240, h: 110 }, 'grid cell');
   eq(cell(0, 0, 2), { x: 80, y: 120, w: 640, h: 110 }, 'grid span');
-  const a = node(80, 120, 240, 110, C.user, 'Client');
+  const a = node(80, 120, 240, 110, C.azure, 'Client', 'HTTPS', { monoSub: true });
   eq([a.right(), a.bottom(0.25)], [[320, 175], [140, 230]], 'node anchors');
-  const b = node(480, 150, 240, 110, C.agent, 'Service');
-  eq(link(a, b, { label: '① call' }), [[320, 190], [477, 190]], 'straight link through the overlap');
-  const c = node(880, 350, 240, 110, C.memory, 'Store');
-  eq(link(b, c, { from: 'right', to: 'left', label: '② write' }).length, 4, 'Z link');
-  const e = node(80, 350, 240, 110, C.external, 'Other');
+  const b = node(480, 150, 240, 110, C.coral, 'Service', 'focal', { badge: 'FOCAL' });
+  eq(link(a, b, { label: '① call', focal: true }), [[320, 190], [477, 190]], 'straight link through the overlap');
+  const c = node(880, 350, 240, 110, C.iris, 'Reasoner');
+  eq(link(b, c, { from: 'right', to: 'left', label: '② infer' }).length, 4, 'Z link');
+  const e = node(80, 350, 240, 110, C.glacier, 'Sandbox');
   eq(link(b, e, { from: 'bottom', to: 'top', fromAt: 0.2, toAt: 0.8, label: 'down' }), [[528, 260], [528, 303.5], [272, 303.5], [272, 347]], 'vertical Z');
   const d = decision(400, 600, 'Ready?');
-  eq(d.top(0), [323.2, 552], 'hexagon top clamps to the flat edge');
-  const yes = node(700, 560, 200, 80, C.agent, 'Commit');
-  const no = node(300, 720, 200, 80, C.error, 'Wait');
-  eq(branch(d, yes, 'yes'), [[520, 600], [697, 600]], 'branch from the point of the hexagon');
+  eq(d.top(0), [329, 561], 'pill gate top clamps past rounded end cap');
+  const yes = node(700, 560, 200, 80, C.coral, 'Commit');
+  const no = node(300, 720, 200, 80, C.error, 'Reject');
+  eq(branch(d, yes, 'yes'), [[510, 600], [697, 600]], 'branch from the pill gate');
   branch(d, no, 'no', { from: 'bottom', to: 'top', degraded: true });
-  const sx = scaleBar(980, 620, 400, 40, [{ value: 30, color: C.memory, label: 'used' }], { max: 100, rest: 'free', marks: [{ at: 80, label: 'hard', color: C.error }] });
+  const sx = scaleBar(980, 620, 400, 44, [{ value: 30, color: C.coral, label: 'used' }], { max: 100, rest: 'free', marks: [{ at: 80, label: 'hard', color: C.error }] });
   eq(sx(50), 1180, 'scale');
-  lifeline(1100, 120, 330, C.user, 'User');
+  lifeline(1100, 120, 330, C.neutral, 'User');
   fragment(1000, 1240, 220, 320, 'opt', 'idle');
 }`;
 
-// No host resolves: the CDN, Google Fonts and every other server are unreachable
+const HANDDRAWN_HELPERS = `function main() {
+  kind('flow');
+  const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(what + ': ' + JSON.stringify(a)); };
+  const d = decision(400, 300, 'Ready?');
+  eq(d.top(0), [323.2, 252], 'hexagon top clamps to the flat edge');
+  const yes = node(700, 260, 200, 80, C.agent, 'Commit');
+  eq(branch(d, yes, 'yes'), [[520, 300], [697, 300]], 'branch from the point of the hexagon');
+}`;
+
 const OFFLINE = ['--host-resolver-rules=MAP * ~NOTFOUND'];
 
-test('the vendored rough.js matches the integrity hash the template names', () => {
+test('the vendored rough.js matches the integrity hash the handdrawn template names', () => {
   for (const [url, file] of Object.entries(VENDORED)) {
     const hash = 'sha384-' + createHash('sha384').update(readFileSync(file)).digest('base64');
-    assert.ok(template.includes(`src="${url}"`), `the template no longer loads ${url}`);
-    assert.ok(template.includes(`integrity="${hash}"`), `${file} does not match the template's integrity hash`);
+    assert.ok(handdrawn.includes(`src="${url}"`), `the handdrawn template no longer loads ${url}`);
+    assert.ok(handdrawn.includes(`integrity="${hash}"`), `${file} does not match the handdrawn template's integrity hash`);
   }
 });
 
@@ -89,22 +96,55 @@ test('loadFailure names exceptions and failed requests before the timeout', () =
     'the page threw: ReferenceError: rough is not defined (fig.html:57); requests failed: net::ERR_TIMED_OUT https://cdn.example/rough.js');
 });
 
-test('render: template is clean, broken diagram is reported', { skip: !findChrome() && 'Chrome not found' }, async () => {
+test('render: default editorial template is clean, broken diagram is reported', { skip: !findChrome() && 'Chrome not found' }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'tech-diagram-test-'));
   try {
     writeFileSync(join(dir, 'clean.html'), template);
     const clean = await render(join(dir, 'clean.html'), { scale: 1 });
     assert.ok(existsSync(clean.png));
     assert.deepEqual(clean.size, { w: 1560, h: 460, scale: 1 });
-    assert.deepEqual(clean.issues.filter((i) => i.type !== 'font'), []);   // fonts depend on the machine
+    assert.deepEqual(clean.issues, []);
 
-    writeFileSync(join(dir, 'broken.html'), withMain(BROKEN));
+    writeFileSync(join(dir, 'broken.html'), withMain(template, BROKEN));
     const broken = await render(join(dir, 'broken.html'), { scale: 1 });
     const types = new Set(broken.issues.map((i) => i.type));
     for (const t of ['text-overlap', 'line-through-text', 'arrow-through-box', 'off-canvas', 'emoji', 'html-tag']) {
       assert.ok(types.has(t), `expected a ${t} issue, got ${[...types].join(', ')}`);
     }
     assert.match(broken.issues.find((i) => i.type === 'html-tag').message, /^"sends" at \(\d+,\d+\) contains <task-report>/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('render: poster and dark skins, direct SVG <text> collection, and shadow rejection', { skip: !findChrome() && 'Chrome not found' }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tech-diagram-skins-'));
+  try {
+    const posterHtml = withMain(template, `function main() {
+      kind('flow');
+      skin('poster', { accent: 'azure' });
+      header('POSTER SKIN', 'Gradient mat adds 24px around the 1560x460 sheet without shifting coordinates');
+      const a = node(90, 210, 240, 110, C.neutral, 'Client');
+      const b = node(620, 200, 320, 130, C.azure, 'Gateway', 'focal', { badge: 'AZURE' });
+      link(a, b, { label: 'HTTPS', focal: true });
+    }`);
+    writeFileSync(join(dir, 'poster.html'), posterHtml);
+    const pr = await render(join(dir, 'poster.html'), { scale: 1 });
+    assert.deepEqual(pr.size, { w: 1560 + 48, h: 460 + 48, scale: 1 });
+    assert.deepEqual(pr.issues, []);
+
+    const svgOverlapAndShadow = withMain(template, `function main() {
+      skin('dark');
+      const t1 = svgEl('text', { x: 100, y: 120, fill: '#fff', 'font-size': 20 }); t1.textContent = 'Overlap A';
+      const t2 = svgEl('text', { x: 110, y: 122, fill: '#fff', 'font-size': 20 }); t2.textContent = 'Overlap B';
+      const r = svgEl('rect', { x: 400, y: 100, width: 120, height: 60, fill: '#222' });
+      r.style.filter = 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))';
+    }`);
+    writeFileSync(join(dir, 'bad-svg.html'), svgOverlapAndShadow);
+    const br = await render(join(dir, 'bad-svg.html'), { scale: 1 });
+    const types = new Set(br.issues.map((i) => i.type));
+    assert.ok(types.has('text-overlap'), `expected SVG text-overlap, got ${[...types].join(', ')}`);
+    assert.ok(types.has('shadow'), `expected shadow rejection, got ${[...types].join(', ')}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -124,12 +164,16 @@ test('the CLI runs when called through a symlinked Skill directory', { skip: !fi
   }
 });
 
-test('renders with the CDN unreachable, and allowed markup is not reported', { skip: !findChrome() && 'Chrome not found' }, async () => {
+test('both editorial and handdrawn templates render offline with the CDN unreachable', { skip: !findChrome() && 'Chrome not found' }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'tech-diagram-offline-'));
   try {
-    writeFileSync(join(dir, 'fig.html'), withMain(MARKUP));
-    const r = await render(join(dir, 'fig.html'), { scale: 1, chromeArgs: OFFLINE });
-    assert.deepEqual(r.issues.filter((i) => i.type !== 'font'), []);   // offline, CJK may fall back to any local font
+    writeFileSync(join(dir, 'ed.html'), withMain(template, MARKUP));
+    const re = await render(join(dir, 'ed.html'), { scale: 1, chromeArgs: OFFLINE });
+    assert.deepEqual(re.issues, []);
+
+    writeFileSync(join(dir, 'hd.html'), withMain(handdrawn, HANDDRAWN_HELPERS).replace('const W = 1560, H = 460;', 'const W = 1000, H = 460;'));
+    const rh = await render(join(dir, 'hd.html'), { scale: 1, chromeArgs: OFFLINE });
+    assert.deepEqual(rh.issues.filter((i) => i.type !== 'font'), []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -138,7 +182,7 @@ test('renders with the CDN unreachable, and allowed markup is not reported', { s
 test('the CLI exits 2 with the exception when main() throws, without waiting for the timeout', { skip: !findChrome() && 'Chrome not found' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'tech-diagram-throw-'));
   try {
-    writeFileSync(join(dir, 'fig.html'), withMain(`function main() {\n  node(120, 100, 220, 120, C.user, 'Client');\n  drawLater();\n}`));
+    writeFileSync(join(dir, 'fig.html'), withMain(template, `function main() {\n  node(120, 100, 220, 120, C.neutral, 'Client');\n  drawLater();\n}`));
     const started = Date.now();
     const r = spawnSync(process.execPath, [join(here, 'render.mjs'), join(dir, 'fig.html'), '--scale', '1'], { encoding: 'utf8' });
     assert.equal(r.status, 2, r.stdout);
@@ -152,7 +196,7 @@ test('the CLI exits 2 with the exception when main() throws, without waiting for
 test('a script that does not load is named in the error, after one retry', { skip: !findChrome() && 'Chrome not found' }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'tech-diagram-net-'));
   try {
-    const html = withMain('function main() { extraLib.draw(); }')
+    const html = withMain(template, 'function main() { extraLib.draw(); }')
       .replace('</head>', '<script src="https://cdn.example.invalid/extra-lib.js"></script>\n</head>');
     writeFileSync(join(dir, 'fig.html'), html);
     await assert.rejects(render(join(dir, 'fig.html'), { scale: 1, chromeArgs: OFFLINE }), (e) => {
@@ -169,9 +213,9 @@ test('a script that does not load is named in the error, after one retry', { ski
 test('render reports warnings without failing, and lists the labels', { skip: !findChrome() && 'Chrome not found' }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'tech-diagram-warn-'));
   try {
-    writeFileSync(join(dir, 'fig.html'), withMain(WARNED));
+    writeFileSync(join(dir, 'fig.html'), withMain(template, WARNED));
     const r = await render(join(dir, 'fig.html'), { scale: 1 });
-    assert.deepEqual(r.issues.filter((i) => i.type !== 'font'), []);
+    assert.deepEqual(r.issues, []);
     assert.deepEqual(r.warnings.map((w) => w.type).sort(), ['cjk-punct', 'diagonal', 'margin', 'small-text']);
     assert.match(r.warnings.find((w) => w.type === 'small-text').message, /"tiny" 7px/);
     assert.deepEqual(r.labels.map((l) => l.text), ['Client web', '覆盖范围: 第 1 轮', 'Service core', 'tiny']);
@@ -184,12 +228,12 @@ test('render reports warnings without failing, and lists the labels', { skip: !f
   }
 });
 
-test('layout helpers return shapes and right-angle links, and draw a clean figure', { skip: !findChrome() && 'Chrome not found' }, async () => {
+test('editorial layout helpers (4 accents, pill gate, scaleBar, lifelines) return shapes and draw a clean figure', { skip: !findChrome() && 'Chrome not found' }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'tech-diagram-helpers-'));
   try {
-    writeFileSync(join(dir, 'fig.html'), withMain(HELPERS).replace('const W = 1560, H = 460;', 'const W = 1460, H = 860;'));
+    writeFileSync(join(dir, 'fig.html'), withMain(template, EDITORIAL_HELPERS).replace('const W = 1560, H = 460;', 'const W = 1460, H = 860;'));
     const r = await render(join(dir, 'fig.html'), { scale: 1 });
-    assert.deepEqual(r.issues.filter((i) => i.type !== 'font'), []);
+    assert.deepEqual(r.issues, []);
     assert.deepEqual(r.warnings.filter((w) => w.type !== 'margin'), []);
   } finally {
     rmSync(dir, { recursive: true, force: true });

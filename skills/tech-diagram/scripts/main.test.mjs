@@ -5,20 +5,24 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TEMPLATE, extractMain, injectMain, parseSize, run, setSize } from './main.mjs';
+import { HANDDRAWN_TEMPLATE, TEMPLATE, extractMain, injectMain, parseSize, run, setSize, setSkin } from './main.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const template = readFileSync(TEMPLATE, 'utf8');
+const handdrawn = readFileSync(HANDDRAWN_TEMPLATE, 'utf8');
 const MAIN = `function main() {
   kind('flow');
-  node(120, 100, 220, 120, C.user, 'Client');
+  skin('light');
+  node(120, 100, 220, 120, C.neutral, 'Client');
 }`;
 
-test('extract returns main() from the template, inject puts it back unchanged', () => {
-  const main = extractMain(template);
-  assert.match(main, /^function main\(\) \{\n  \/\/ Sources:/);
-  assert.match(main, /\n\}\n$/);
-  assert.equal(injectMain(template, main), template);
+test('extract returns main() from both editorial and handdrawn templates, inject puts it back unchanged', () => {
+  for (const tpl of [template, handdrawn]) {
+    const main = extractMain(tpl);
+    assert.match(main, /^function main\(\) \{\n  \/\/ Sources:/);
+    assert.match(main, /\n\}\n$/);
+    assert.equal(injectMain(tpl, main), tpl);
+  }
 });
 
 test('inject replaces main() and keeps the call after it', () => {
@@ -29,29 +33,45 @@ test('inject replaces main() and keeps the call after it', () => {
 });
 
 test('inject refuses what is not one main() function, and files not made from the template', () => {
-  assert.throws(() => injectMain(template, 'node(1, 2, 3, 4, C.user, "x");'), /must hold one function/);
+  assert.throws(() => injectMain(template, 'node(1, 2, 3, 4, C.neutral, "x");'), /must hold one function/);
   assert.throws(() => injectMain(template, MAIN + '\nmain();\nwindow.__renderDone = true;'), /must hold one function|must not call/);
   assert.throws(() => extractMain('<html><script>draw()</script></html>'), /not a figure made from the template/);
 });
 
-test('size', () => {
+test('size and skin helpers', () => {
   assert.deepEqual(parseSize('1600x900'), { w: 1600, h: 900 });
   assert.throws(() => parseSize('1600*900'), /WxH/);
   assert.match(setSize(template, { w: 2400, h: 1400 }), /^const W = 2400, H = 1400;$/m);
   assert.throws(() => setSize('<html></html>', { w: 1, h: 1 }), /no "const W/);
+
+  const poster = setSkin(template, 'poster');
+  assert.match(poster, /^applyPalette\('poster'/m);
+  assert.match(extractMain(poster), /skin\('poster'\)/);
+  assert.throws(() => setSkin(template, 'neon'), /light, dark or poster/);
+  assert.throws(() => setSkin(handdrawn, 'dark'), /editorial figures/);
 });
 
-test('CLI: new, extract, inject from a file and from stdin, size only', () => {
+test('CLI: new (editorial default, skin variants, handdrawn opt-in), extract, inject', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tech-diagram-main-'));
   try {
     const fig = join(dir, 'fig.html');
     assert.equal(run(['new', fig, '--size', '1800x900']), `${fig} (1800x900)`);
     assert.match(readFileSync(fig, 'utf8'), /^const W = 1800, H = 900;$/m);
+    assert.match(readFileSync(fig, 'utf8'), /style: 'editorial'/);
     assert.throws(() => run(['new', fig, '--size', '1800x900']), /already exists/);
 
+    const hd = join(dir, 'sketch.html');
+    assert.equal(run(['new', hd, '--size', '1400x700', '--style', 'handdrawn']), `${hd} (1400x700, handdrawn)`);
+    assert.match(readFileSync(hd, 'utf8'), /roughjs@4\.6\.6/);
+    assert.throws(() => run(['new', join(dir, 'bad.html'), '--size', '1200x600', '--style', 'handdrawn', '--skin', 'dark']), /--skin applies only/);
+
+    const poster = join(dir, 'poster.html');
+    assert.equal(run(['new', poster, '--size', '1500x800', '--skin', 'poster']), `${poster} (1500x800, skin poster)`);
+    assert.match(readFileSync(poster, 'utf8'), /applyPalette\('poster'/);
+
     writeFileSync(join(dir, 'main.js'), MAIN);
-    assert.equal(run(['inject', fig, join(dir, 'main.js'), '--size', '1700x800']), `${fig}: main() replaced, size 1700x800`);
-    assert.equal(run(['extract', fig]), MAIN);
+    assert.equal(run(['inject', fig, join(dir, 'main.js'), '--size', '1700x800', '--skin', 'dark']), `${fig}: main() replaced, size 1700x800, skin dark`);
+    assert.match(run(['extract', fig]), /skin\('dark'\)/);
     assert.equal(run(['inject', fig, '-'], { stdin: () => MAIN.replace('Client', 'Browser') }), `${fig}: main() replaced`);
     assert.match(run(['extract', fig]), /'Browser'/);
     assert.equal(run(['inject', fig, '--size', '1600x700']), `${fig}: size 1600x700`);

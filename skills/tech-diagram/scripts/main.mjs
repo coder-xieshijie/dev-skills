@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Create a figure from the template, and move its main() in and out without hand-editing the HTML.
 //
-//   node main.mjs new <fig>.html --size WxH                 copy the template to <fig>.html with W and H set
-//   node main.mjs extract <fig>.html                         print the figure's main() to stdout
-//   node main.mjs inject <fig>.html <main.js | -> [--size WxH]  replace main() (from a file or stdin), and the size
-//   node main.mjs inject <fig>.html --size WxH               change only the size
+//   node main.mjs new <fig>.html --size WxH [--style editorial|handdrawn] [--skin light|dark|poster]
+//   node main.mjs extract <fig>.html
+//   node main.mjs inject <fig>.html <main.js | -> [--size WxH] [--skin light|dark|poster]
+//   node main.mjs inject <fig>.html --size WxH [--skin light|dark|poster]
 //
-// The HTML is the only source of a figure: extract main() from it before each edit, edit the copy in a
-// directory of your own (mktemp -d), and inject it back. Exits 1 with the reason when a file is not a
-// figure made from the template or main.js does not hold a main() function.
+// Default style is "editorial" (rounded inline-SVG design system); pass --style handdrawn for the rough.js
+// serif sketchbook template. Default skin is "light" (clean porcelain document ground); "dark" and "poster"
+// (24px gradient mat framing a 22px rounded white card) are opt-in variants for the editorial style.
 
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,10 +16,16 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const TEMPLATE = join(here, '../assets/diagram.html');
+export const HANDDRAWN_TEMPLATE = join(here, '../assets/diagram-handdrawn.html');
+
+const STYLES = new Set(['editorial', 'handdrawn']);
+const SKINS = new Set(['light', 'dark', 'poster']);
 
 const MAIN_START = /^function main\(\) \{/m;
 const MAIN_END = '\nmain();\nwindow.__renderDone';
 const SIZE = /^const W = \d+, H = \d+;/m;
+const SKIN_CALL = /\bskin\(\s*['"](light|dark|poster)['"]/;
+const SKIN_INIT = /^applyPalette\(\s*['"](light|dark|poster)['"]/m;
 
 function bounds(html) {
   const start = html.search(MAIN_START);
@@ -52,40 +58,70 @@ export function setSize(html, { w, h }) {
   return html.replace(SIZE, `const W = ${w}, H = ${h};`);
 }
 
+export function setSkin(html, skinName) {
+  if (!SKINS.has(skinName)) throw new Error(`--skin must be light, dark or poster, not "${skinName}"`);
+  if (!SKIN_INIT.test(html)) throw new Error('--skin applies only to editorial figures, not handdrawn figures');
+  let out = html.replace(SKIN_INIT, `applyPalette('${skinName}'`);
+  const { start, end } = bounds(out);
+  const body = out.slice(start, end);
+  if (SKIN_CALL.test(body)) {
+    out = out.slice(0, start) + body.replace(SKIN_CALL, `skin('${skinName}'`) + out.slice(end);
+  }
+  return out;
+}
+
 const USAGE = `usage:
-  node main.mjs new <fig>.html --size WxH
+  node main.mjs new <fig>.html --size WxH [--style editorial|handdrawn] [--skin light|dark|poster]
   node main.mjs extract <fig>.html
-  node main.mjs inject <fig>.html <main.js | -> [--size WxH]
-  node main.mjs inject <fig>.html --size WxH`;
+  node main.mjs inject <fig>.html <main.js | -> [--size WxH] [--skin light|dark|poster]
+  node main.mjs inject <fig>.html --size WxH [--skin light|dark|poster]`;
 
 export function run(argv, { stdin = () => readFileSync(0, 'utf8') } = {}) {
   const args = [...argv];
-  const i = args.indexOf('--size');
-  const size = i >= 0 ? parseSize(args.splice(i, 2)[1]) : null;
+  const takeOpt = (flag) => {
+    const i = args.indexOf(flag);
+    if (i < 0) return null;
+    if (i + 1 >= args.length) throw new Error(USAGE);
+    return args.splice(i, 2)[1];
+  };
+  const sizeRaw = takeOpt('--size');
+  const size = sizeRaw ? parseSize(sizeRaw) : null;
+  const style = takeOpt('--style');
+  const skinName = takeOpt('--skin');
+  if (style && !STYLES.has(style)) throw new Error(`--style must be editorial or handdrawn, not "${style}"`);
+  if (skinName && !SKINS.has(skinName)) throw new Error(`--skin must be light, dark or poster, not "${skinName}"`);
+
   const [cmd, fig, src, ...rest] = args;
   if (!fig || rest.length) throw new Error(USAGE);
   if (cmd === 'new') {
     if (!size || src) throw new Error(USAGE);
     if (existsSync(fig)) throw new Error(`${fig} already exists; edit it with extract and inject`);
-    writeFileSync(fig, setSize(readFileSync(TEMPLATE, 'utf8'), size));
-    return `${fig} (${size.w}x${size.h})`;
+    const chosen = style || 'editorial';
+    if (chosen === 'handdrawn' && skinName) throw new Error('--skin applies only to --style editorial');
+    const tplPath = chosen === 'handdrawn' ? HANDDRAWN_TEMPLATE : TEMPLATE;
+    let html = setSize(readFileSync(tplPath, 'utf8'), size);
+    if (skinName) html = setSkin(html, skinName);
+    writeFileSync(fig, html);
+    const extras = [style === 'handdrawn' && 'handdrawn', skinName && `skin ${skinName}`].filter(Boolean);
+    return `${fig} (${size.w}x${size.h}${extras.length ? ', ' + extras.join(', ') : ''})`;
   }
   if (cmd === 'extract') {
-    if (src || size) throw new Error(USAGE);
+    if (src || size || style || skinName) throw new Error(USAGE);
     return extractMain(readFileSync(fig, 'utf8')).trimEnd();
   }
   if (cmd === 'inject') {
-    if (!src && !size) throw new Error(USAGE);
+    if (style || (!src && !size && !skinName)) throw new Error(USAGE);
     let html = readFileSync(fig, 'utf8');
     if (src) html = injectMain(html, src === '-' ? stdin() : readFileSync(src, 'utf8'));
     if (size) html = setSize(html, size);
+    if (skinName) html = setSkin(html, skinName);
     writeFileSync(fig, html);
-    return `${fig}${src ? ': main() replaced' : ''}${size ? `${src ? ',' : ':'} size ${size.w}x${size.h}` : ''}`;
+    const parts = [src && 'main() replaced', size && `size ${size.w}x${size.h}`, skinName && `skin ${skinName}`].filter(Boolean);
+    return `${fig}: ${parts.join(', ')}`;
   }
   throw new Error(USAGE);
 }
 
-// Run as a CLI also when called through a symlink (the Skill is usually installed as one)
 const invoked = process.argv[1] && existsSync(process.argv[1]) ? realpathSync(process.argv[1]) : '';
 if (fileURLToPath(import.meta.url) === invoked) {
   try {
