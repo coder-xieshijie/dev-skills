@@ -1,5 +1,5 @@
 interface:
   display_name: "Tech Diagram"
-  short_description: "Hand-drawn style architecture, flow and sequence diagrams as HTML and a layout-checked PNG"
+  short_description: "Editorial rounded-SVG technical and quantitative diagrams across 56 visual types (plus an opt-in hand-drawn mode) as HTML and a layout-checked PNG"
 policy:
   allow_implicit_invocation: true

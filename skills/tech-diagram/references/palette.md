@@ -1,80 +1,49 @@
-# Palette: 9 fixed role colors (muted warm tones on off-white)
+# Palette: warm porcelain neutrals and four coordinated accents
 
-Every diagram in a document or series shares this one palette. **A role always has the same color in every diagram.**
+Every editorial diagram shares one palette system: quiet warm-porcelain neutrals for surrounding context, **Sunset Coral (`C.coral`) as the default focal accent**, three companion accents (`C.azure`, `C.iris`, `C.glacier`) activated when a scene requires multiple hues, and two dedicated status roles (`C.error` Deep Plum and `C.warn` Hard-Gate Amber).
 
 ## Design principles
 
-The palette is "**muted warm tones on an off-white ground**", taken from paper reading and the warm Solarized Light theme:
+1. **Warm porcelain ground (`#faf8f7`), never sterile pure white.** In the default `light` document skin, the canvas sits on `#faf8f7` and zone containers sit on `#f3ecea`. In `poster` skin, an inner `#ffffff` card floats inside a 24px gradient mat matching the active primary accent.
+2. **Light silver-stone borders (`#dfd3d1`) on context nodes.** Unchanged or supporting components use a `#ffffff` card with a `1.4px` `#dfd3d1` border and `#1f1a1c` ink text. Dropping heavy black borders on context nodes lets the focal accent emerge without visual noise.
+3. **No shadows, no rainbow fills.** Hierarchy comes from border weight, concentric rounded framing, and restrained accent placement. `box-shadow`, `drop-shadow` and `<feDropShadow>` are rejected by `scripts/render.mjs`.
+4. **Separate graphic accent from text accent for WCAG 2.1 AA.** Every text token clears `4.5:1` against its actual surface in both `light` and `dark` skins; essential strokes and markers clear `3:1`.
 
-1. **Background `#fdfdfa`** (warm off-white, 253/253/250): not pure white, easy on the eyes, reads as paper.
-2. **Each role's fill is a very pale tint of its hue** that blends with the background; filled solid, it looks like a lightly tinted sticky note.
-3. **Each role's stroke is a deep, desaturated shade of the same hue, and is also the text color inside the node**. Every stroke has contrast ≥ 4.5:1 against its own fill (WCAG AA), most between 5 and 7:1.
-4. **Everything leans slightly warm** (blue → steel blue, cyan → ink teal, green → moss green, and so on) so nothing clashes with the warm background.
-5. **Text color = node stroke color**: a dark and a light version of one hue looks most professional. Do not put neutral gray text on an orange node.
+## Neutral and status tokens
 
-## Role colors
+| Token | Light (`skin('light')`) | Dark (`skin('dark')`) | WCAG contrast (text) | Purpose |
+|---|---|---|---|---|
+| **`C.bg`** | `#faf8f7` warm porcelain | `#161214` warm obsidian | — | Canvas ground (`#ffffff` inside `poster` sheet) |
+| **`C.zoneBg`** | `#f3ecea` sand mist | `#201a1d` | — | Dashed group / trust-zone fill |
+| **`C.neutral`** | fill `#ffffff`, stroke `#dfd3d1`, text `#1f1a1c` | fill `#1c1719`, stroke `#382e31`, text `#f6f1f0` | 16.2:1 / 16.6:1 | Default non-focal entity cards |
+| **`C.store`** | fill `#f6f1ef`, stroke `#cfc2bf`, text `#1f1a1c` | fill `#221c1f`, stroke `#463a3e`, text `#f6f1f0` | 15.1:1 / 15.8:1 | Databases, caches, persistent state |
+| **`C.external`** | fill `#f4efed`, stroke `#c7b9b7`, text `#4a4042` | fill `#191416`, stroke `#4a3e42`, text `#d8cbcd` | 9.4:1 / 11.6:1 | Third-party or legacy outside dependencies |
+| **`C.flow`** | `#685b5e` | `#b5a4a7` | 6.11:1 / 7.81:1 | Default connector lines, arrowheads, subtitles |
+| **`C.error` (`C.plum`)** | fill `#f9eef3`, stroke `#881d4a`, text `#7a1640` | fill `#291720`, stroke `#e06c9f`, text `#f48fb1` | 9.84:1 / 8.32:1 | Denied, failed, conflict (`409`), rollback, hard ceiling |
+| **`C.warn` (`C.amber`)** | fill `#fef7e6`, stroke `#d97706`, text `#b45309` | fill `#292012`, stroke `#fbbf24`, text `#fcd34d` | 5.02:1 / 11.4:1 | Soft watermark, pending gate, degraded latency |
 
-Slot names come from the agent domain (`C.user` / `C.agent` …), but each slot stands for an **abstract meaning**. In other domains, map by the abstract meaning column, not by the literal slot name.
+## The four coordinated accents
 
-| Slot | Stroke (= text color in the node) | Fill (background) | WCAG contrast | Abstract meaning (any domain) | Use in the agent domain |
+`C.coral` is the default primary accent (`C.accent`). All four accents belong to one luminance-balanced family and are available in `SERIES = [C.coral, C.azure, C.iris, C.glacier]`.
+
+| Slot | Light stroke / fill / `accentText` | Light pill gradient | Dark stroke / `accentText` | Text WCAG (Light / Dark) | Semantic role when multiple accents are used |
 |---|---|---|---|---|---|
-| **`C.user`** | `#1f5582` steel blue | `#e3ebf2` mist blue | 6.5:1 | Person / initiator / system entry | User, human input, human approval |
-| **`C.im`** | `#106668` ink teal | `#dde8e7` mist teal | 5.4:1 | Channel / transport / gateway / queue / message | WeChat / Telegram / any message channel, bus, queue |
-| **`C.agent`** | `#a04a1f` brick orange | `#f3e2cf` cream orange | 4.7:1 | The diagram's protagonist / core subsystem / control plane | Main agent / orchestrator / orchestration core |
-| **`C.subagent`** | `#7d4f0a` caramel | `#f4eacd` wheat | 5.8:1 | Executor / secondary subsystem / processing pipeline | Sub-agent / worker / verifier |
-| **`C.llm`** | `#4a3f8c` indigo | `#e6e2ef` mist violet | 6.9:1 | Model / algorithm / inference | LLM, reasoning model, reasoner |
-| **`C.tools`** | `#2f6b3c` moss green | `#dfead9` mist green | 5.1:1 | Capability / tool / isolated environment | Tool calls, MCP server, sandbox |
-| **`C.memory`** | `#6e554a` chestnut | `#ede2d5` kraft | 5.4:1 | Storage / persistence / data | Memory, KV / DB / vector store |
-| **`C.external`** | `#4f5359` ink gray | `#e9e7e3` warm gray | 6.3:1 | External dependency / background reference | Third-party API, external service, industry comparison |
-| **`C.error`** | `#a52928` brick red | `#f0d8d2` pale ochre | 5.2:1 | Exception / failure / degradation — **use sparingly** | Exception path, fallback, failure branch |
+| **`C.coral`** *(default)* | stroke `#ee4d5f`, fill `#fff2f3`, text `#c42b3e` | `#f55270 → #f5705d` | `#ff6e7a` / `#ff8590` | 5.27:1 / 7.71:1 | Protagonist, control plane, architecture delta, **Series 1** |
+| **`C.azure`** | stroke `#2b7afb`, fill `#eff6ff`, text `#1d4ed8` | `#3a8efe → #7692ff` | `#60a5fa` / `#93c5fd` | 6.35:1 / 8.92:1 | Ingress, client/caller, network gateway, data bus, **Series 2** |
+| **`C.iris`** | stroke `#5546e8`, fill `#f2f1fe`, text `#4338ca` | `#635bff → #9b99fe` | `#a594f9` / `#c4b5fd` | 7.40:1 / 8.45:1 | Model, algorithm, reasoning core, state hub, **Series 3** |
+| **`C.glacier`** | stroke `#0284c7`, fill `#ebf6ff`, text `#0369a1` | `#222efc → #4cb8fe` | `#38bdf8` / `#7dd3fc` | 6.12:1 / 9.15:1 | Isolated sandbox, worker runtime, platform tier, **Series 4** |
 
-> Contrast is computed with the WCAG 2.1 relative luminance formula (stroke against fill). The AA threshold for body text is ≥ 4.5:1, AAA is ≥ 7:1.
-> All 9 colors pass AA; none reaches AAA for body text (highest: llm at 6.9:1). Node titles are ≥ 22px bold, which WCAG counts as large text, whose AAA threshold is 4.5:1; all pass.
+## When to use one accent versus 2–4 accents
 
-## Shared colors
+1. **Single-focal mode (default — most diagrams).** Keep 80–90% of nodes in `C.neutral` / `C.store` / `C.external` and apply `C.coral` to **at most 1–2 focal elements** (the added or changed subsystem, the bottleneck, or the headline flow) plus `C.error` / `C.warn` only where a failure or threshold exists. To shift a whole diagram's single focal hue to fit its domain (for example, pure cloud networking or runtime isolation), pass `skin('light', { accent: 'azure' })` or `'iris'` / `'glacier'`.
+2. **Multi-role domain mode (2–4 accents).** Activate multiple accents when the reader must track distinct roles across a dense system or across a multi-diagram document set:
+   - Multi-domain overviews, swimlanes with 3–4 actor tiers, event modeling (`azure` Command → `coral` Event → `glacier` Read Model), or medallion tiers (`coral` Bronze → `azure` Silver → `iris` Gold).
+   - Lock the concept-to-accent mapping in [`../assets/diagram-binding.md`](../assets/diagram-binding.md) before drawing the first figure of a set; see the domain dictionaries under [`domains/agent-team.md`](domains/agent-team.md), [`domains/cloud-architecture.md`](domains/cloud-architecture.md) and [`domains/vertical-search.md`](domains/vertical-search.md).
+3. **Multi-series quantitative mode (2–4 accents).** In multi-series charts (Radar, Line, Slopegraph, Ridgeline, Streamgraph, Bump, Grouped Bar, Venn, Git Graph), assign series in `SERIES` order: `C.coral` (focal series, with vertex markers), then `C.azure`, `C.iris`, `C.glacier`. If a 5th comparison series is unavoidable, render it in `C.flow` neutral gray. Never invent a fifth chromatic hue.
+4. **Legend threshold.** Add `legend()` whenever a figure uses 3 or more accents or encodes quantitative series. Color is never the sole cue: pair every status or series with a text label, badge, or dash pattern.
 
-| Use | Hex | Notes |
-|---|---|---|
-| **Background** (canvas) | `#fdfdfa` warm off-white | Not pure white; set body / .stage / canvas backgrounds all to it |
-| **Flow / default line** | `#3a3530` warm ink | Every normal arrow |
-| **Title** | `#2a2520` warm ink black | Main title text |
-| **Subtitle** | `#5a544f` warm mid-gray | Subtitles / secondary text |
-| **Caption** | `#7a746e` warm light gray | Legend text, notes, legend descriptions; 4.53:1 on the background, just past AA, do not lighten it |
+## Output skins
 
-## Color discipline
-
-1. **The number of colors follows the content**: use as many colors as the content has kinds of concepts, at most 9. The colors are low in saturation and close in lightness, so even 9 on one canvas do not fight (with normal vision any two strokes are ΔE2000 ≥ 13 apart, clearly distinct). Above 5 colors, add a short color legend (`legend()`, listing only the colors used in this diagram); otherwise readers cannot remember what each color means.
-   - **Color must not be the only cue**: with red-green color blindness (about 8% of men), the pairs Agent / Sub-Agent, User / LLM and IM / External are only ΔE 3-6 apart and nearly indistinguishable. So every node must have a text label, and shape adds a cue where needed.
-   - When a diagram is too dense to read, split it into an overview and zoomed-in subsystem diagrams. Split for readability, not to reach a color count.
-2. **All arrows are warm ink `#3a3530`.** Lines are not colored; nodes carry the color. Coloring lines breaks the whole diagram.
-3. **Red is only for exception paths.** Once a normal flow is red too, readers cannot tell what is primary.
-4. **Do not add a role color for a single diagram.** For a new concept, change the shape first (card / bubble / hexagon / timeline) instead of opening a new color.
-5. **Make the protagonist bigger and bolder**: the main agent's box is always 1.3-1.5 times the others, with a 3px stroke, so it stands out without a brighter color.
-6. **Text color in a node = node stroke color.** A dark and light shade of one hue keeps it restrained. Do not use black or neutral gray for node text, and do not use a contrasting hue (orange text on a blue node).
-7. **Contrast ≥ 4.5:1.** Before adding a role or adjusting a color, you **must** compute the WCAG contrast of stroke against fill; below 4.5, do not use it.
-
-## Where the colors come from
-
-These are not the saturated [Open Color](https://yeun.github.io/open-color/) defaults of common whiteboard tools (too bright); they are a muted warm set **tuned specifically** for printed type + hand-drawn shapes + off-white ground. In other drawing tools, enter the hex values from the tables above.
-
-Design references:
-- **Solarized Light**: warm background and low saturation
-- **iA Writer** / **Bear**: the paper feel of long-form reading apps
-- **Parchment / old newspaper**: warm white (253/253/250 is close to ivory)
-- **WCAG 2.1** contrast rules (AA from 4.5:1)
-
-## Concept → color mapping
-
-The 9 colors above are **slots**; one slot can hold several concrete concepts. How a domain's concepts map to the 9 slots is written in a domain dictionary under `references/domains/`:
-
-| Domain dictionary | Covers |
-|---|---|
-| [`domains/agent-team.md`](./domains/agent-team.md) | Agent teams / multi-agent / memory / coding agents / document and research pipelines |
-| [`domains/cloud-architecture.md`](./domains/cloud-architecture.md) | Services and platforms: gateways, control planes, workers, sandboxes, data, egress, trust boundaries |
-| [`domains/vertical-search.md`](./domains/vertical-search.md) | Search engines / crawlers / indexing / retrieval and ranking |
-
-Each dictionary has: a main table of concept aliases, secondary distinction by shape, a decision tree for coloring a term, exclusion rules, and suggested color coverage for a series of diagrams.
-
-For a domain without a dictionary: map by the abstract meaning column and write a new dictionary from [`../assets/domain-dictionary.md`](../assets/domain-dictionary.md) (if it serves only one set of diagrams, fill in [`../assets/diagram-binding.md`](../assets/diagram-binding.md) instead).
-
-In short: **a concept always has the same color and the same base shape in every diagram.** The dictionary and the binding table lock this in, not memory.
+- **`skin('light')`** *(default)*: borderless `#faf8f7` porcelain canvas for embedding directly in Markdown, READMEs, design docs and pull requests.
+- **`skin('dark')`**: `#161214` warm obsidian canvas for dark-themed slides and documentation sites.
+- **`skin('poster')`**: wraps a `22px`-rounded `#ffffff` sheet in a `24px` gradient mat matching the active primary accent (`coral`, `azure`, `iris` or `glacier`). Coordinates inside `main()` do not change when switching between `light`, `dark` and `poster`.

@@ -1,48 +1,24 @@
 # <domain name>: concept → color dictionary
 
 <!--
-  Reusable dictionary template for a new domain. How it differs from diagram-binding.md:
-  - Dictionary (this file) = a domain's general conventions, reused across documents, kept in references/domains/.
-  - Binding table (diagram-binding.md) = the concrete lock for one series of diagrams, serving only that set, kept in the working directory.
-  Rules for filling it in:
-  - Choose only from the 9 slots in references/palette.md, by the abstract meaning column; add no colors.
-  - One slot per category; subconcepts within a category are told apart by shape, not by color.
-  - Filled examples: references/domains/agent-team.md, references/domains/vertical-search.md
+  Reusable domain dictionary template (kept in references/domains/).
+  Map domain categories onto the tokens in references/palette.md:
+  - Neutrals: C.neutral, C.store, C.input, C.external, C.optional
+  - Coordinated accents (1 default + 3 on demand): C.coral (default protagonist), C.azure, C.iris, C.glacier
+  - Status roles: C.error (plum), C.warn (amber)
 -->
 
-Use for: <diagrams of which documents / systems>.
+Use for: <which systems or documents>.
 
-## Main table
+## Role mapping
 
-| Color slot | Category in this domain | Common aliases | Default shape |
+| Token | Category in this domain | Common aliases | Default rounded primitive |
 |---|---|---|---|
-| **`C.<slot>`** <color name> | <category> | <alias · alias> | Box |
+| **`C.coral`** | <protagonist / core> | <alias · alias> | `node()` (`rx=16`) |
+| **`C.neutral`** | <supporting components> | <alias · alias> | `node()` (`rx=14`) |
 
-## Secondary distinction by shape (subtypes within one color)
+## Secondary distinction by shape
 
-| Slot | Subconcept | Shape | Notes |
+| Token | Subconcept | Shape | Notes |
 |---|---|---|---|
-| `C.<slot>` | <subconcept> | <shape> | <why this shape> |
-
-## Decision tree: coloring a term
-
-```
-Is it <test for category A>?
-  └ Yes → C.<slot>
-  └ No
-Is it <test for category B>?
-  └ Yes → C.<slot>
-  └ No
-...
-Still does not fit? → Merge into the nearest slot rather than opening a new color; or distinguish by shape.
-```
-
-## Exclusion rules
-
-1. **<concept X> ≠ <concept Y>**: <where each belongs and why>.
-
-## Suggested color coverage for a series
-
-| Diagram | Topic | Colors | Key shapes |
-|---|---|---|---|
-| 1 | <overview> | <slot / slot> | <shape> |
+| `C.<token>` | <subconcept> | <shape> | <why shape distinguishes it without opening another hue> |

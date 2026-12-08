@@ -1,46 +1,36 @@
 # <series name>: figures and concept color binding
 
 <!--
-  Copy into the working directory (next to the diagrams' HTML files, one file per document); fill in and lock it before drawing the first diagram.
-  - Figures: written by "Plan the set" (references/figure-plan.md) before the first figure; update a row when its figure changes.
-  - Read this file before starting each diagram; the "Concept color binding" comment at the top of main() must match this table.
-  - New concept: only append new rows; never change the color or shape of an existing row.
-  - Choose color slots by the abstract meaning column of references/palette.md; when the domain has a dictionary (references/domains/), follow it.
-  - Examples: examples/vertical-search/diagram-binding.md, examples/design-overview/diagram-binding.md
+  Copy next to the document's diagrams (one file per document) and lock before drawing the first figure.
+  - Figures: planned via references/figure-plan.md.
+  - Accent mode: choose "single-focal" (default C.coral only + neutrals) or "multi-role" (up to 4 coordinated
+    accents from C.coral, C.azure, C.iris, C.glacier; see references/palette.md).
+  - Never change an existing concept's color or shape mid-set; only append new rows.
 -->
 
 ## Figures
 
-published: <!-- once the set is published: date and every target (document platform, pages, sites); file names stay fixed from then on -->
+accent-mode: single-focal <!-- or: multi-role (coral, azure, iris, glacier) -->
+skin: light <!-- light (default) | dark | poster; or style: handdrawn -->
+published: <!-- date and targets once published; file names stay fixed afterwards -->
 
 | # | File | Question it answers | Kind | Sections | Parts and paths covered (normal / abnormal) | Not drawn → where |
 |---|---|---|---|---|---|---|
-| 1 | `01-<name>` | <question> (<pillar or reader question>) | <kind> | §<n> | Parts: <container> = <part> · <part>. Normal: <path>. Abnormal: <path>, <path> | <content> → <figure N or table §n> |
+| 1 | `01-<name>` | <question> | <kind from diagram-kinds.md> | §<n> | Parts: <container> = <part> · <part>. Normal: <path>. Abnormal: <path> | <content> → <figure N or table §n> |
 
 Not drawn as figures: <content> (§<n>) stays a table.
 
 ## Text issues
 
-<!-- Gaps and contradictions in the document found while planning or drawing, with section numbers; reported at delivery. Delete this section if there are none. -->
-
 - §<n>: <what the text leaves open or contradicts>
 
-## Concept → color → shape
+## Concept → token → shape
 
-| Concept category | Components | Color slot | Shape |
+| Concept category | Components | Token | Shape |
 |---|---|---|---|
-| <category> | <component · component> | `C.<slot>` <color name> | Box |
+| <focal protagonist> | <component> | `C.coral` Sunset Coral | Rounded card (`rx=16`, `FOCAL` pill) |
+| <context / store> | <component · component> | `C.neutral` / `C.store` | Rounded card (`rx=14`) |
 
 ## Rulings on ambiguous concepts
 
-<!-- Concepts that could fall into two categories: fix their category and the reason here. Delete this section if there are none. -->
-
-- <concept> → <category> (`C.<slot>`), not <other category>. Reason: <one sentence>.
-
-## Colors used per diagram
-
-<!-- The colors each diagram actually uses, listing only concepts in its content. A diagram with more than 5 colors carries a legend() (see references/palette.md). -->
-
-| Diagram | <slot> | <slot> | <slot> |
-|---|---|---|---|
-| ① <diagram name> | ● | | |
+- <concept> → <category> (`C.<token>`), not <other>. Reason: <one sentence>.
