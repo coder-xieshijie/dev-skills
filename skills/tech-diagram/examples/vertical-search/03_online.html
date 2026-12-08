@@ -1,375 +1,920 @@
 <!DOCTYPE html>
 <!--
-  Technical diagram template (hand-drawn shapes, print typography).
-  - rough.js shapes with a solid light fill; serif print text (Times New Roman + Songti family), no emoji.
-  - 9-role palette, shape helpers, node()/bnode(), frame(), route(), stack(), lifeline()/msg(), notes(), legend().
-  - Every helper records what it draws in window.__diagram, which scripts/render.mjs uses to check the layout.
-  - Copy this file, set W and H, and edit only main() at the bottom. Leave the helpers as they are.
+  Technical diagram template (rounded editorial SVG design system — default).
+  - Crisp inline SVG with concentric rounded geometry (zone rx=20, card rx=14, sub-block rx=8, pill badges rx=h/2,
+    double-ring pill decision gates, and R=12px rounded orthogonal connector bends). No shadows, no emoji.
+  - Four coordinated accent slots (default C.coral Sunset Coral, plus C.azure, C.iris, C.glacier for multi-role or
+    multi-series diagrams) and dedicated status roles (C.error Deep Plum, C.warn Hard-Gate Amber) on warm porcelain
+    paper (#FAF8F7) with light silver-stone card borders (#DFD3D1).
+  - Skins: skin('light') clean document ground (default), skin('dark') obsidian ground, skin('poster') 24px gradient
+    mat around a 22px rounded white sheet. Coordinates inside main() stay identical across all three skins.
+  - Three-family typography: serif titles & italic callouts, sans-serif node names, monospace technical sublabels.
+  - Zero external network dependencies: renders offline deterministically via scripts/render.mjs and records geometry
+    in window.__diagram for scripts/layout-check.mjs.
+  - Copy with `node scripts/main.mjs new <fig>.html --size WxH`, and edit only main() at the bottom.
 -->
 <html>
 <head>
 <meta charset="utf-8">
-<!-- CJK fallback for systems without a Songti font (most Linux and containers). Latin uses system Times. -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; }
-  /* Latin font first, then the Songti family, then `serif`. The browser matches per character:
-     Latin hits Times, CJK skips Times and hits Songti. Never fall back to cursive or sans-serif. */
-  body { margin: 0; background: #fdfdfa;
-    font-family: 'Times New Roman', Times, 'Liberation Serif', 'Songti SC', 'STSong', 'SimSun', '宋体', 'Noto Serif SC', serif; }
-  .stage { position: relative; background: #fdfdfa; }
-  canvas { display: block; }
-  .label { position: absolute; pointer-events: none; line-height: 1.22; }
-  /* Titles and node names: Zhongsong for CJK, Times bold for Latin */
-  .ti { font-family: 'Times New Roman', Times, 'Liberation Serif', 'STZhongsong', '华文中宋', 'Songti SC', 'SimSun', '宋体', 'Noto Serif SC', serif; font-weight: 700; }
-  /* Body text and sub-labels: Songti for CJK, Times regular for Latin */
-  .bd { font-family: 'Times New Roman', Times, 'Liberation Serif', 'Songti SC', 'STSong', 'SimSun', '宋体', 'Noto Serif SC', serif; font-weight: 400; }
+  body {
+    margin: 0;
+    background: #faf8f7;
+    color: #1f1a1c;
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    position: relative;
+    display: inline-block;
+    background: #faf8f7;
+  }
+  .sheet {
+    position: relative;
+    overflow: hidden;
+    background: #faf8f7;
+  }
+  svg#svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .label {
+    position: absolute;
+    pointer-events: none;
+    line-height: 1.26;
+  }
+  /* Three editorial font roles: serif (titles & callouts), sans (entity names), mono (technical tokens) */
+  .serif {
+    font-family: 'Instrument Serif', Georgia, 'Times New Roman', Times, 'STZhongsong', '华文中宋', 'Songti SC', 'SimSun', 'Noto Serif SC', serif;
+  }
+  .ti {
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .bd {
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
+    font-weight: 400;
+  }
+  .mono {
+    font-family: 'Geist Mono', 'SF Mono', ui-monospace, Menlo, Monaco, Consolas, 'Liberation Mono', 'PingFang SC', 'Noto Sans CJK SC', monospace;
+    font-weight: 500;
+  }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"
-        integrity="sha384-1NLkwxMO2sOqcq7rQkFBhIAUJtbt8ziLxhVKVgKfFGMEU8pF+GEq5LVogviveup6"
-        crossorigin="anonymous"></script>
 </head>
 <body>
 <div class="stage" id="stage">
-  <canvas id="c"></canvas>
-  <div id="labels"></div>
+  <div class="sheet" id="sheet">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg">
+      <defs id="defs"></defs>
+      <g id="layer-bg"></g>
+      <g id="layer-frames"></g>
+      <g id="layer-lines"></g>
+      <g id="layer-shapes"></g>
+      <g id="layer-marks"></g>
+    </svg>
+    <div id="labels"></div>
+  </div>
 </div>
 <script>
 // ============================================================
-//  CANVAS SIZE — the only place to set it. scripts/render.mjs reads the stage size.
+//  CANVAS SIZE & SKIN — set W and H via main.mjs --size WxH.
 // ============================================================
-const W = 1720, H = 760;
+const W = 1720, H = 750;
+let SKIN_MODE = 'light';
 
+const NS = 'http://www.w3.org/2000/svg';
 const stage = document.getElementById('stage');
-stage.style.width = W + 'px'; stage.style.height = H + 'px';
-const canvas = document.getElementById('c');
-const DPR = window.devicePixelRatio || 1;   // backing store at device resolution, so 2x exports stay crisp
-canvas.width = W * DPR; canvas.height = H * DPR;
-canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-const ctx = canvas.getContext('2d');
-ctx.scale(DPR, DPR);
+const sheet = document.getElementById('sheet');
+const svg = document.getElementById('svg');
+const defs = document.getElementById('defs');
+const L = document.getElementById('labels');
 
-// Every rough.js call gets the next fixed seed, so the same main() always renders the same strokes.
-let SEED = 0;
-const rc = (() => {
-  const r = rough.canvas(canvas);
-  const seeded = (f) => (...a) => {
-    const last = a[a.length - 1];
-    if (last && typeof last === 'object' && !Array.isArray(last)) a[a.length - 1] = Object.assign({ seed: ++SEED }, last);
-    else a.push({ seed: ++SEED });
-    return f.apply(r, a);
-  };
-  return { line: seeded(r.line), rectangle: seeded(r.rectangle), path: seeded(r.path),
-           polygon: seeded(r.polygon), ellipse: seeded(r.ellipse), linearPath: seeded(r.linearPath) };
-})();
-
-// What the helpers drew, for scripts/render.mjs. Draw through the helpers so the check sees it.
-const G = window.__diagram = { boxes: [], frames: [], lines: [] };
-const addLine = (x1, y1, x2, y2, kind, route) => G.lines.push({ x1, y1, x2, y2, kind, route });
-let ROUTE = 0;
-
-const FONT_TI = `'Times New Roman', Times, 'Liberation Serif', 'STZhongsong', '华文中宋', 'Songti SC', 'SimSun', '宋体', 'Noto Serif SC', serif`;
-const FONT_BD = `'Times New Roman', Times, 'Liberation Serif', 'Songti SC', 'STSong', 'SimSun', '宋体', 'Noto Serif SC', serif`;
-
-// ============================================================
-//  PALETTE — 9 fixed roles, low-saturation warm colors on ivory.
-//  The same concept keeps the same color in every diagram of a set.
-//  stroke is also the text color inside the node; every pair is >= 4.5:1 against its fill.
-//  Contrast table and each slot's abstract meaning: references/palette.md
-// ============================================================
-const C = {
-  user:     { stroke: '#1f5582', fill: '#e3ebf2' },  // steel blue    6.5:1  people, callers, entry points
-  im:       { stroke: '#106668', fill: '#dde8e7' },  // ink teal      5.4:1  channels, gateways, queues
-  agent:    { stroke: '#a04a1f', fill: '#f3e2cf' },  // brick orange  4.7:1  the main subject, control plane
-  subagent: { stroke: '#7d4f0a', fill: '#f4eacd' },  // caramel       5.8:1  workers, runtimes, pipelines
-  llm:      { stroke: '#4a3f8c', fill: '#e6e2ef' },  // indigo        6.9:1  models, algorithms
-  tools:    { stroke: '#2f6b3c', fill: '#dfead9' },  // moss green    5.1:1  capabilities, sandboxes, isolation
-  memory:   { stroke: '#6e554a', fill: '#ede2d5' },  // chestnut      5.4:1  storage, data
-  external: { stroke: '#4f5359', fill: '#e9e7e3' },  // ink gray      6.3:1  third parties, outside the system
-  error:    { stroke: '#a52928', fill: '#f0d8d2' },  // brick red     5.2:1  denied, failed, degraded only
-  flow:     '#3a3530',                                // warm ink — every normal arrow
-  bg:       '#fdfdfa',                                // ivory — canvas background
-  title:    '#2a2520',
-  subtitle: '#5a544f',
-  caption:  '#7a746e',                                // 4.53:1 on the background; do not lighten
+const LAYERS = {
+  bg: document.getElementById('layer-bg'),
+  frames: document.getElementById('layer-frames'),
+  lines: document.getElementById('layer-lines'),
+  shapes: document.getElementById('layer-shapes'),
+  marks: document.getElementById('layer-marks'),
 };
 
-// rough.js baseline: bold stroke, visible roughness and bowing, solid light fill.
-// Hachure only on shapes with no text inside: opts(C.agent, { fillStyle: 'hachure', hachureGap: 9 })
-const opts = (color, o = {}) => Object.assign({
-  stroke: color.stroke,
-  fill:   color.fill,
-  fillStyle: 'solid',
-  strokeWidth: 2.4,
-  roughness: 1.6,
-  bowing: 1.4,
-}, o);
+sheet.style.width = W + 'px';
+sheet.style.height = H + 'px';
+stage.style.width = W + 'px';
+stage.style.height = H + 'px';
+svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+svg.setAttribute('width', W);
+svg.setAttribute('height', H);
+
+function svgEl(tag, attrs = {}, parent = LAYERS.shapes) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== undefined && v !== null) el.setAttribute(k, String(v));
+  }
+  if (parent) parent.appendChild(el);
+  return el;
+}
+
+function svgGroup(attrs = {}, parent = LAYERS.shapes) {
+  return svgEl('g', attrs, parent);
+}
+
+// Geometry recorded for scripts/render.mjs and scripts/layout-check.mjs.
+const G = window.__diagram = { style: 'editorial', skin: 'light', kind: null, boxes: [], frames: [], lines: [] };
+const addLine = (x1, y1, x2, y2, kind, route) => G.lines.push({ x1, y1, x2, y2, kind, route });
+const recordBox = (x, y, w, h) => G.boxes.push({ x, y, w, h });
+let ROUTE = 0;
+
+function kind(k) { G.kind = k; }
 
 // ============================================================
-//  ARROWS — always C.flow. Dashed: { strokeLineDash: [10, 7] }.
-//  Denied / failed path: { stroke: C.error.stroke, strokeLineDash: [10, 7] } (the RED constant below).
+//  CONCENTRIC ROUNDED GEOMETRY TOKENS
 // ============================================================
-const RED = { stroke: C.error.stroke, strokeLineDash: [10, 7] };
+const R = {
+  zone: 20,     // dashed trust/group container radius
+  card: 14,     // standard entity card radius
+  focal: 16,    // protagonist focal card radius
+  sub: 8,       // nested inner block radius (R.card - padding)
+  bend: 12,     // quadratic rounded elbow radius on orthogonal connectors
+};
 
-function arrowHead(x1, y1, x2, y2, op) {
-  const a = Math.atan2(y2 - y1, x2 - x1), L = 14;
-  const head = Object.assign({}, op, { strokeLineDash: undefined });
-  rc.line(x2, y2, x2 - L * Math.cos(a - Math.PI / 6), y2 - L * Math.sin(a - Math.PI / 6), head);
-  rc.line(x2, y2, x2 - L * Math.cos(a + Math.PI / 6), y2 - L * Math.sin(a + Math.PI / 6), head);
+// ============================================================
+//  PALETTE — Warm porcelain neutrals + 4 coordinated accents (default: Sunset Coral) + 2 status roles.
+//  Every text color clears WCAG 2.1 AA (>= 4.5:1) against its surface in both light and dark skins.
+// ============================================================
+const PALETTES = {
+  light: {
+    bg:       '#faf8f7',
+    zoneBg:   '#f3ecea',
+    surface:  '#ffffff',
+    border:   '#dfd3d1',
+    ink:      '#1f1a1c',
+    flow:     '#685b5e',
+    title:    '#1f1a1c',
+    subtitle: '#685b5e',
+    caption:  '#786a6d',
+    rule:     'rgba(31,26,28,0.10)',
+    dot:      'rgba(31,26,28,0.09)',
+    labelBg:  'rgba(250,248,247,0.94)',
+
+    // Neutral slots (default treatment for non-focal context nodes: crisp white card + light silver-stone border)
+    neutral:  { stroke: '#dfd3d1', fill: '#ffffff', text: '#1f1a1c', sub: '#685b5e', badge: '#f3ecea', badgeText: '#685b5e' },
+    store:    { stroke: '#cfc2bf', fill: '#f6f1ef', text: '#1f1a1c', sub: '#685b5e', badge: '#ebe2df', badgeText: '#574b4e' },
+    input:    { stroke: '#d5c8c6', fill: '#fcfaf9', text: '#1f1a1c', sub: '#685b5e', badge: '#f3ecea', badgeText: '#685b5e' },
+    external: { stroke: '#c7b9b7', fill: '#f4efed', text: '#4a4042', sub: '#685b5e', badge: '#e8e0dd', badgeText: '#574b4e' },
+    optional: { stroke: '#c7b9b7', fill: '#faf8f7', text: '#574b4e', sub: '#786a6d', dash: '6 5' },
+
+    // 4 Coordinated Accents — C.coral is the default primary focal accent;
+    // when a diagram needs 2–4 distinct hues (multi-series charts, multi-domain maps), draw from these 4 in order.
+    coral:    { stroke: '#ee4d5f', fill: '#fff2f3', text: '#1f1a1c', accentText: '#c42b3e', sub: '#685b5e',
+                grad: ['#f55270', '#f5705d'], mat: ['#f55270', '#f66264', '#f5705d'], soft: 'rgba(238,77,95,0.34)', focal: true },
+    azure:    { stroke: '#2b7afb', fill: '#eff6ff', text: '#1f1a1c', accentText: '#1d4ed8', sub: '#526075',
+                grad: ['#3a8efe', '#7692ff'], mat: ['#3a8efe', '#6e94ff', '#9b99fe'], soft: 'rgba(43,122,251,0.34)', focal: true },
+    iris:     { stroke: '#5546e8', fill: '#f2f1fe', text: '#1f1a1c', accentText: '#4338ca', sub: '#5b5d78',
+                grad: ['#635bff', '#9b99fe'], mat: ['#5546e8', '#7692ff', '#a397fd'], soft: 'rgba(85,70,232,0.34)', focal: true },
+    glacier:  { stroke: '#0284c7', fill: '#ebf6ff', text: '#1f1a1c', accentText: '#0369a1', sub: '#506176',
+                grad: ['#222efc', '#4cb8fe'], mat: ['#222efc', '#4cb8fe', '#69c9fb'], soft: 'rgba(2,132,199,0.34)', focal: true },
+
+    // Dedicated status roles (never mixed with the 4 business accents)
+    error:    { stroke: '#881d4a', fill: '#f9eef3', text: '#7a1640', accentText: '#7a1640', sub: '#7a1640',
+                grad: ['#881d4a', '#a6265c'], soft: 'rgba(136,29,74,0.32)' },
+    warn:     { stroke: '#d97706', fill: '#fef7e6', text: '#92400e', accentText: '#b45309', sub: '#92400e',
+                grad: ['#d97706', '#f59e0b'], soft: 'rgba(217,119,6,0.34)' },
+  },
+  dark: {
+    bg:       '#161214',
+    zoneBg:   '#201a1d',
+    surface:  '#1c1719',
+    border:   '#382e31',
+    ink:      '#f6f1f0',
+    flow:     '#b5a4a7',
+    title:    '#f6f1f0',
+    subtitle: '#b5a4a7',
+    caption:  '#9c8b8e',
+    rule:     'rgba(246,241,240,0.11)',
+    dot:      'rgba(246,241,240,0.09)',
+    labelBg:  'rgba(22,18,20,0.94)',
+
+    neutral:  { stroke: '#382e31', fill: '#1c1719', text: '#f6f1f0', sub: '#b5a4a7', badge: '#282124', badgeText: '#c8b8bb' },
+    store:    { stroke: '#463a3e', fill: '#221c1f', text: '#f6f1f0', sub: '#b5a4a7', badge: '#2d2529', badgeText: '#c8b8bb' },
+    input:    { stroke: '#3d3236', fill: '#1a1517', text: '#f6f1f0', sub: '#b5a4a7', badge: '#282124', badgeText: '#c8b8bb' },
+    external: { stroke: '#4a3e42', fill: '#191416', text: '#d8cbcd', sub: '#a39295', badge: '#261f22', badgeText: '#b5a4a7' },
+    optional: { stroke: '#4a3e42', fill: '#161214', text: '#c8b8bb', sub: '#9c8b8e', dash: '6 5' },
+
+    coral:    { stroke: '#ff6e7a', fill: '#2a181c', text: '#f6f1f0', accentText: '#ff8590', sub: '#d8c2c5',
+                grad: ['#f55270', '#f5705d'], mat: ['#f55270', '#f66264', '#f5705d'], soft: 'rgba(255,110,122,0.38)', focal: true },
+    azure:    { stroke: '#60a5fa', fill: '#172030', text: '#f6f1f0', accentText: '#93c5fd', sub: '#b8c7dc',
+                grad: ['#3a8efe', '#7692ff'], mat: ['#3a8efe', '#6e94ff', '#9b99fe'], soft: 'rgba(96,165,250,0.38)', focal: true },
+    iris:     { stroke: '#a594f9', fill: '#1e1b30', text: '#f6f1f0', accentText: '#c4b5fd', sub: '#c2bed8',
+                grad: ['#635bff', '#9b99fe'], mat: ['#5546e8', '#7692ff', '#a397fd'], soft: 'rgba(165,148,249,0.38)', focal: true },
+    glacier:  { stroke: '#38bdf8', fill: '#15232d', text: '#f6f1f0', accentText: '#7dd3fc', sub: '#b4cad8',
+                grad: ['#222efc', '#4cb8fe'], mat: ['#222efc', '#4cb8fe', '#69c9fb'], soft: 'rgba(56,189,248,0.38)', focal: true },
+
+    error:    { stroke: '#e06c9f', fill: '#291720', text: '#f48fb1', accentText: '#f48fb1', sub: '#f48fb1',
+                grad: ['#b82968', '#e06c9f'], soft: 'rgba(224,108,159,0.38)' },
+    warn:     { stroke: '#fbbf24', fill: '#292012', text: '#fcd34d', accentText: '#fcd34d', sub: '#fcd34d',
+                grad: ['#d97706', '#f59e0b'], soft: 'rgba(251,191,36,0.36)' },
+  }
+};
+
+const C = {};
+let SERIES = [];
+let LABEL_BG = PALETTES.light.labelBg;
+let RED = {};
+let bgRect = null, dotRect = null;
+
+function buildDefs(primaryName = 'coral') {
+  defs.innerHTML = '';
+  for (const name of ['coral', 'azure', 'iris', 'glacier', 'error', 'warn']) {
+    const slot = C[name];
+    if (!slot || !slot.grad) continue;
+    const lg = svgEl('linearGradient', { id: 'grad-' + name, x1: '0', y1: '0', x2: '1', y2: '0' }, defs);
+    svgEl('stop', { offset: '0%', 'stop-color': slot.grad[0] }, lg);
+    svgEl('stop', { offset: '100%', 'stop-color': slot.grad[1] }, lg);
+    slot.gradUrl = `url(#grad-${name})`;
+  }
+  const pat = svgEl('pattern', { id: 'editorial-dots', width: '22', height: '22', patternUnits: 'userSpaceOnUse' }, defs);
+  svgEl('circle', { cx: '11', cy: '11', r: '1.05', fill: C.dot }, pat);
+}
+
+function applyPalette(mode, primaryAccent = 'coral', dotted = false) {
+  SKIN_MODE = mode;
+  G.skin = mode;
+  const base = mode === 'dark' ? PALETTES.dark : PALETTES.light;
+  Object.assign(C, base);
+  if (mode === 'poster') {
+    C.bg = '#ffffff';
+    C.zoneBg = '#f7f2f0';
+    C.labelBg = 'rgba(255,255,255,0.95)';
+  }
+  LABEL_BG = C.labelBg;
+
+  const primary = C[primaryAccent] || C.coral;
+  C.accent = primary;
+  C.plum = C.error;
+  C.amber = C.warn;
+
+  // Domain-role aliases so existing figure scripts work seamlessly:
+  // protagonist maps to primary focal accent; other slots map cleanly without rainbow clutter.
+  C.agent    = primary;
+  C.user     = C.neutral;
+  C.im       = C.neutral;
+  C.subagent = C.neutral;
+  C.llm      = C.iris;
+  C.tools    = C.glacier;
+  C.memory   = C.store;
+
+  SERIES = [C.coral, C.azure, C.iris, C.glacier];
+  RED = { stroke: C.error.stroke, strokeLineDash: [7, 5] };
+
+  buildDefs(primaryAccent);
+
+  LAYERS.bg.innerHTML = '';
+  bgRect = svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: C.bg }, LAYERS.bg);
+  dotRect = svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: 'url(#editorial-dots)',
+                            style: dotted ? 'display:block' : 'display:none' }, LAYERS.bg);
+
+  document.body.style.background = C.bg;
+  sheet.style.background = C.bg;
+
+  if (mode === 'poster') {
+    const pad = 24;
+    const mat = primary.mat || PALETTES.light.coral.mat;
+    stage.style.padding = pad + 'px';
+    stage.style.width = (W + pad * 2) + 'px';
+    stage.style.height = (H + pad * 2) + 'px';
+    stage.style.background = `linear-gradient(125deg, ${mat[0]} 0%, ${mat[1]} 52%, ${mat[2]} 100%)`;
+    sheet.style.borderRadius = '22px';
+    document.body.style.background = mat[0];
+  } else {
+    stage.style.padding = '0px';
+    stage.style.width = W + 'px';
+    stage.style.height = H + 'px';
+    stage.style.background = C.bg;
+    sheet.style.borderRadius = '0px';
+  }
+}
+
+// Configure skin at the top of main(): skin('light' | 'dark' | 'poster', { accent: 'coral'|'azure'|'iris'|'glacier', dotted: false })
+function skin(mode = 'light', opts = {}) {
+  applyPalette(mode, opts.accent || 'coral', !!opts.dotted);
+}
+
+function dottedPaper(on = true) {
+  if (dotRect) dotRect.style.display = on ? 'block' : 'none';
+}
+
+// Initialize default clean light document skin with Sunset Coral focal accent.
+applyPalette('light', 'coral', false);
+
+// ============================================================
+//  ARROWS & ROUNDED ORTHOGONAL ROUTING (R=12px quadratic bends)
+// ============================================================
+function dashAttr(d) {
+  return Array.isArray(d) ? d.join(' ') : (typeof d === 'string' ? d : undefined);
+}
+
+function arrowHead(x1, y1, x2, y2, stroke, sw = 1.8) {
+  const a = Math.atan2(y2 - y1, x2 - x1), Lh = 10.5;
+  const p1x = x2 - Lh * Math.cos(a - Math.PI / 6), p1y = y2 - Lh * Math.sin(a - Math.PI / 6);
+  const p2x = x2 - Lh * Math.cos(a + Math.PI / 6), p2y = y2 - Lh * Math.sin(a + Math.PI / 6);
+  svgEl('path', {
+    d: `M${p1x.toFixed(1)} ${p1y.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)} L${p2x.toFixed(1)} ${p2y.toFixed(1)}`,
+    fill: 'none', stroke, 'stroke-width': sw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+  }, LAYERS.lines);
 }
 
 function arrow(x1, y1, x2, y2, o = {}) {
-  const op = Object.assign({ stroke: C.flow, strokeWidth: 2, roughness: 1.4 }, o);
-  rc.line(x1, y1, x2, y2, op);
-  arrowHead(x1, y1, x2, y2, op);
+  const stroke = o.stroke || C.flow;
+  const sw = o.strokeWidth || 1.7;
+  svgEl('line', {
+    x1, y1, x2, y2, stroke, 'stroke-width': sw, 'stroke-linecap': 'round',
+    'stroke-dasharray': dashAttr(o.strokeLineDash),
+  }, LAYERS.lines);
+  if (o.head !== false) arrowHead(x1, y1, x2, y2, stroke, sw);
   addLine(x1, y1, x2, y2, 'arrow', ++ROUTE);
 }
 
-// Polyline with the arrowhead on the last segment. Use right-angle points to route around zones and nodes:
-//   route([[1225, 558], [1225, 195], [2600, 195], [2600, 543]])
+// Build an SVG path with smooth quadratic rounded corners (default radius R.bend = 12px)
+function roundedPolylineD(pts, radius = R.bend) {
+  if (pts.length < 2) return '';
+  if (pts.length === 2 || radius <= 0) {
+    return pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+  }
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const prev = pts[i - 1], curr = pts[i], next = pts[i + 1];
+    const v1x = curr[0] - prev[0], v1y = curr[1] - prev[1];
+    const v2x = next[0] - curr[0], v2y = next[1] - curr[1];
+    const len1 = Math.hypot(v1x, v1y), len2 = Math.hypot(v2x, v2y);
+    if (len1 < 1 || len2 < 1) {
+      d += ` L${curr[0].toFixed(1)} ${curr[1].toFixed(1)}`;
+      continue;
+    }
+    const r = Math.min(radius, len1 * 0.45, len2 * 0.45);
+    const sx = curr[0] - (v1x / len1) * r, sy = curr[1] - (v1y / len1) * r;
+    const ex = curr[0] + (v2x / len2) * r, ey = curr[1] + (v2y / len2) * r;
+    d += ` L${sx.toFixed(1)} ${sy.toFixed(1)} Q${curr[0].toFixed(1)} ${curr[1].toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  }
+  const last = pts[pts.length - 1];
+  d += ` L${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
+  return d;
+}
+
 function route(pts, o = {}) {
-  const op = Object.assign({ stroke: C.flow, strokeWidth: 2, roughness: 1.4 }, o), id = ++ROUTE;
+  if (!pts || pts.length < 2) return;
+  const stroke = o.stroke || C.flow;
+  const sw = o.strokeWidth || 1.7;
+  const radius = o.radius ?? R.bend;
+  const id = ++ROUTE;
+  svgEl('path', {
+    d: roundedPolylineD(pts, radius),
+    fill: 'none', stroke, 'stroke-width': sw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    'stroke-dasharray': dashAttr(o.strokeLineDash),
+  }, LAYERS.lines);
   for (let i = 0; i < pts.length - 1; i++) {
-    const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
-    rc.line(x1, y1, x2, y2, op);
-    addLine(x1, y1, x2, y2, 'arrow', id);
+    addLine(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 'arrow', id);
   }
   const n = pts.length;
-  arrowHead(pts[n - 2][0], pts[n - 2][1], pts[n - 1][0], pts[n - 1][1], op);
+  if (o.head !== false) arrowHead(pts[n - 2][0], pts[n - 2][1], pts[n - 1][0], pts[n - 1][1], stroke, sw);
 }
 
 // ============================================================
-//  SHAPES
+//  SHAPES — concentric rounded SVG primitives with anchor helpers
 // ============================================================
-// Box — entity: service, component, store, resource
+function shape(x, y, w, h, span = { x: [x, x + w], y: [y, y + h] }) {
+  const cl = (v, [lo, hi]) => Math.max(lo, Math.min(hi, v));
+  return {
+    x, y, w, h, cx: x + w / 2, cy: y + h / 2, span,
+    top: (t = 0.5) => [cl(x + w * t, span.x), y],
+    bottom: (t = 0.5) => [cl(x + w * t, span.x), y + h],
+    left: (t = 0.5) => [x, cl(y + h * t, span.y)],
+    right: (t = 0.5) => [x + w, cl(y + h * t, span.y)],
+  };
+}
+
+function resolveColor(color) {
+  if (!color) return C.neutral;
+  if (typeof color === 'string') return C[color] || { stroke: color, fill: C.surface, text: color, accentText: color };
+  return color;
+}
+
+// Box — rounded entity card (rx=14 default, rx=16 for focal protagonist)
 function box(x, y, w, h, color, override = {}) {
-  rc.rectangle(x, y, w, h, opts(color, override));
-  G.boxes.push({ x, y, w, h });
+  const c = resolveColor(color);
+  const rx = override.rx ?? (c.focal ? R.focal : R.card);
+  const sw = override.strokeWidth ?? (c.focal ? 2.0 : 1.4);
+  const dash = dashAttr(override.strokeLineDash || c.dash);
+  svgEl('rect', {
+    x, y, width: w, height: h, rx,
+    fill: override.fill ?? c.fill ?? C.surface,
+    stroke: override.stroke ?? c.stroke ?? C.border,
+    'stroke-width': sw,
+    'stroke-dasharray': dash,
+    'stroke-linecap': 'round',
+  }, override.layer || LAYERS.shapes);
+  if (override.record !== false) G.boxes.push({ x, y, w, h });
+  return shape(x, y, w, h);
 }
 
-// Channel — flat strip: queue, bus, stream, topic
+// Concentric nested inner block (rx=8)
+function subbox(x, y, w, h, color, text, sub, o = {}) {
+  const c = resolveColor(color);
+  const s = box(x, y, w, h, c, Object.assign({ rx: o.rx ?? R.sub, strokeWidth: 1.2 }, o.box || {}));
+  if (text) {
+    const pad = o.pad ?? 8;
+    const d = lbl({ text, sub, x: x + pad, y, w: w - 2 * pad, color: c.accentText || c.text || C.ink,
+                    subColor: c.sub || C.subtitle, size: o.size || 15, subSize: o.subSize || 12, monoSub: o.monoSub ?? true });
+    d.style.top = y + (h - d.offsetHeight) / 2 + 'px';
+  }
+  return s;
+}
+
+// Full-radius pill block (rx = h/2)
+function pill(x, y, w, h, color, text, o = {}) {
+  const c = resolveColor(color);
+  const solid = !!o.solid;
+  const fill = solid ? (c.gradUrl || c.stroke) : (o.fill ?? c.fill);
+  const stroke = solid ? 'none' : (o.stroke ?? c.stroke);
+  svgEl('rect', {
+    x, y, width: w, height: h, rx: h / 2,
+    fill, stroke, 'stroke-width': solid ? 0 : (o.strokeWidth ?? 1.5),
+  }, LAYERS.shapes);
+  if (o.record !== false) G.boxes.push({ x, y, w, h });
+  if (text) {
+    const tc = solid ? '#ffffff' : (c.accentText || c.text || C.ink);
+    const d = plain({ text, x: x + 8, y, w: w - 16, color: tc, size: o.size || 14,
+                      weight: 700, mono: o.mono ?? false });
+    d.style.top = y + (h - d.offsetHeight) / 2 + 'px';
+  }
+  return shape(x, y, w, h);
+}
+
+// Channel — rounded strip for buses, streams, queues
 function channel(x, y, w, h, color) {
-  rc.rectangle(x, y, w, h, opts(color, { strokeWidth: 2.2 }));
-  G.boxes.push({ x, y, w, h });
+  return box(x, y, w, h, color, { rx: Math.min(18, h / 2), strokeWidth: 1.6 });
 }
 
-// Task card — folded corner: job, task, message, file, work unit
+// Task card — rounded document card with a soft top-right dog-ear crease
 function taskCard(x, y, w, h, color) {
-  const fold = 14;
-  rc.path(`M${x} ${y} L${x + w - fold} ${y} L${x + w} ${y + fold} L${x + w} ${y + h} L${x} ${y + h} Z`,
-    opts(color, { strokeWidth: 1.8, roughness: 1.3 }));
-  rc.path(`M${x + w - fold} ${y} L${x + w - fold} ${y + fold} L${x + w} ${y + fold}`,
-    { stroke: color.stroke, strokeWidth: 1.6, roughness: 1.2 });
-  G.boxes.push({ x, y, w, h });
+  const c = resolveColor(color);
+  const s = box(x, y, w, h, c, { rx: 10, strokeWidth: 1.4 });
+  const fold = 13;
+  svgEl('path', {
+    d: `M${x + w - fold} ${y + 2} L${x + w - fold} ${y + fold} Q${x + w - fold} ${y + fold + 2} ${x + w - fold + 2} ${y + fold + 2} L${x + w - 2} ${y + fold + 2}`,
+    fill: 'none', stroke: c.stroke, 'stroke-width': 1.2, 'stroke-linecap': 'round',
+  }, LAYERS.shapes);
+  return s;
 }
 
-// Bubble — status message or notification; the tail points at the sender
+// Bubble — rounded callout card with a soft pointer tail
 function bubble(x, y, w, h, color, tailSide = 'left') {
-  rc.rectangle(x, y, w, h, opts(color, { strokeWidth: 2, roughness: 1.3 }));
-  const ty = y + h * 0.5, tx = tailSide === 'left' ? x : x + w, d = tailSide === 'left' ? -14 : 14;
-  rc.path(`M${tx} ${ty - 10} L${tx + d} ${ty} L${tx} ${ty + 10}`,
-    { stroke: color.stroke, fill: color.fill, fillStyle: 'solid', strokeWidth: 2, roughness: 1.2 });
+  const c = resolveColor(color);
+  const s = box(x, y, w, h, c, { rx: 14, strokeWidth: 1.5 });
+  const ty = y + h * 0.5, tx = tailSide === 'left' ? x : x + w, d = tailSide === 'left' ? -11 : 11;
+  svgEl('path', {
+    d: `M${tx} ${ty - 7} Q${tx + d} ${ty} ${tx} ${ty + 7}`,
+    fill: c.fill, stroke: c.stroke, 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+  }, LAYERS.shapes);
+  return s;
+}
+
+// Double-ring Pill Gate — replaces sharp diamonds and hexagons for decision/check/terminal nodes
+function pillGate(cx, cy, w, h, color) {
+  const c = resolveColor(color);
+  const x = cx - w / 2, y = cy - h / 2;
+  svgEl('rect', {
+    x, y, width: w, height: h, rx: h / 2,
+    fill: c.fill, stroke: c.stroke, 'stroke-width': c.focal ? 2.0 : 1.6,
+  }, LAYERS.shapes);
+  const insetPad = 5;
+  if (h > 26 && w > 40) {
+    svgEl('rect', {
+      x: x + insetPad, y: y + insetPad, width: w - insetPad * 2, height: h - insetPad * 2,
+      rx: (h - insetPad * 2) / 2,
+      fill: 'none', stroke: c.soft || c.stroke, 'stroke-opacity': c.soft ? '1' : '0.35', 'stroke-width': 1.0,
+    }, LAYERS.shapes);
+  }
   G.boxes.push({ x, y, w, h });
+  const cap = Math.min(w * 0.2, h / 2);
+  return shape(x, y, w, h, { x: [x + cap, x + w - cap], y: [cy, cy] });
 }
 
-// Hexagon — decision, check, failure or end state; one short label only
+// Keep hexagon() name as a smooth-cornered alias to pillGate so legacy scripts adopt the rounded grammar automatically
 function hexagon(cx, cy, w, h, color) {
-  const dx = w / 2, dy = h / 2, ear = w * 0.18;
-  rc.polygon([[cx - dx + ear, cy - dy], [cx + dx - ear, cy - dy], [cx + dx, cy],
-              [cx + dx - ear, cy + dy], [cx - dx + ear, cy + dy], [cx - dx, cy]], opts(color));
-  G.boxes.push({ x: cx - dx, y: cy - dy, w, h });
+  return pillGate(cx, cy, w, h, color);
 }
 
-// Stack — many isolated instances of the same thing (one per task, per tenant ...); front box at (x, y)
+// Stack — three offset rounded cards for isolated pools / replicas
 function stack(x, y, w, h, color, o = {}) {
-  rc.rectangle(x + 28, y - 24, w, h, opts(color, Object.assign({ strokeWidth: 1.8 }, o)));
-  rc.rectangle(x + 14, y - 12, w, h, opts(color, Object.assign({ strokeWidth: 2 }, o)));
-  rc.rectangle(x, y, w, h, opts(color, o));
-  G.boxes.push({ x, y: y - 24, w: w + 28, h: h + 24 });
+  const c = resolveColor(color);
+  const backOpts = Object.assign({ record: false, strokeWidth: 1.2 }, o);
+  box(x + 20, y - 16, w, h, c, backOpts);
+  box(x + 10, y - 8, w, h, c, backOpts);
+  box(x, y, w, h, c, Object.assign({ record: false }, o));
+  G.boxes.push({ x, y: y - 16, w: w + 20, h: h + 16 });
+  return shape(x, y, w, h);
 }
 
-// Timeline — dashed axis with ticks; tick text goes through plain()
-function timeline(x1, y, x2, marks /* [{ x }] */) {
-  rc.line(x1, y, x2, y, { stroke: C.flow, strokeWidth: 1.6, roughness: 1, strokeLineDash: [6, 8] });
+// Timeline — rounded dashed axis with tick pills
+function timeline(x1, y, x2, marks = []) {
+  svgEl('line', {
+    x1, y1: y, x2, y2: y, stroke: C.flow, 'stroke-width': 1.6,
+    'stroke-dasharray': '6 6', 'stroke-linecap': 'round',
+  }, LAYERS.lines);
   addLine(x1, y, x2, y, 'timeline');
-  marks.forEach(m => rc.line(m.x, y - 6, m.x, y + 6, { stroke: C.flow, strokeWidth: 1.6, roughness: 1 }));
+  marks.forEach((m) => {
+    svgEl('line', {
+      x1: m.x, y1: y - 6, x2: m.x, y2: y + 6,
+      stroke: C.flow, 'stroke-width': 1.8, 'stroke-linecap': 'round',
+    }, LAYERS.marks);
+  });
+}
+
+// Sankey proportional flow ribbon — horizontal tangents at both ends (C midX,y0 midX,y1 x1,y1)
+function sankeyRibbon(x0, y0, h0, x1, y1, h1, color, opacity = 0.26) {
+  const c = resolveColor(color);
+  const mx = (x0 + x1) / 2;
+  const fill = c.focal ? c.stroke : (c.stroke === C.border ? C.flow : c.stroke);
+  return svgEl('path', {
+    d: `M${x0} ${y0} C${mx} ${y0} ${mx} ${y1} ${x1} ${y1} L${x1} ${y1 + h1} C${mx} ${y1 + h1} ${mx} ${y0 + h0} ${x0} ${y0 + h0} Z`,
+    fill, 'fill-opacity': opacity, stroke: 'none',
+  }, LAYERS.lines);
 }
 
 // ============================================================
-//  TEXT — every word is an HTML label (not canvas fillText) so the serif fallback chain applies.
-//  Text is injected as HTML: <b> and <br> work; escape a literal '<' and '&' as &lt; and &amp;.
+//  TYPOGRAPHY & LABELS — serif titles/callouts, sans names, mono technical labels
 // ============================================================
-const L = document.getElementById('labels');
-const LABEL_BG = 'rgba(253,253,250,.94)';   // ivory behind a label that sits on a line
-
-// Two-line label: bold title + regular sub-line, both in `color`
-function lbl({ text, sub, x, y, w, color, size = 24, subSize = 16, align = 'center' }) {
+function lbl({ text, sub, x, y, w, color, subColor, size = 21, subSize = 14, align = 'center', monoSub = false }) {
   const div = document.createElement('div');
   div.className = 'label';
-  Object.assign(div.style, { left: x + 'px', top: y + 'px', width: w + 'px', textAlign: align, color });
+  Object.assign(div.style, { left: x + 'px', top: y + 'px', width: w + 'px', textAlign: align, color: color || C.ink });
+  const subCls = monoSub ? 'mono' : 'bd';
+  const sc = subColor || C.subtitle;
   div.innerHTML = `<div class="ti" style="font-size:${size}px">${text}</div>` +
-    (sub ? `<div class="bd" style="font-size:${subSize}px;opacity:.85;margin-top:3px">${sub}</div>` : '');
+    (sub ? `<div class="${subCls}" style="font-size:${subSize}px;color:${sc};margin-top:4px">${sub}</div>` : '');
   L.appendChild(div);
   return div;
 }
 
-// One-line or free-form label: arrow labels, captions, notes. `w: 'fit'` shrinks the box to the text,
-// so a `bg` only masks what the text covers; with `cx` instead of `x`, the label is centered on cx.
-function plain({ text, x, y, w, cx, color = C.flow, size = 18, weight = 400, bg = null, align = 'center' }) {
+function plain({ text, x, y, w, cx, color, size = 16, weight = 400, bg = null, align = 'center', mono = false, serif = false, italic = false }) {
   const div = document.createElement('div');
-  div.className = 'label bd';
-  Object.assign(div.style, { left: x + 'px', top: y + 'px', textAlign: align, color,
-                             fontSize: size + 'px', fontWeight: weight });
+  div.className = 'label ' + (serif ? 'serif' : mono ? 'mono' : 'bd');
+  Object.assign(div.style, {
+    left: (x ?? 0) + 'px', top: y + 'px', textAlign: align,
+    color: color || C.ink, fontSize: size + 'px', fontWeight: weight,
+    fontStyle: italic ? 'italic' : 'normal',
+  });
   div.style.width = w === 'fit' ? 'max-content' : w + 'px';
-  if (x === undefined) div.style.left = '0px';
-  if (bg) { div.style.background = bg; div.style.padding = '1px 6px'; div.dataset.bg = '1'; }
+  if (bg) {
+    div.style.background = bg;
+    div.style.padding = '2px 8px';
+    div.style.borderRadius = '999px';
+    div.dataset.bg = '1';
+  }
   div.innerHTML = text;
   L.appendChild(div);
   if (cx !== undefined) div.style.left = cx - div.offsetWidth / 2 + 'px';
   return div;
 }
 
-// Bilingual text: primary language first and larger, secondary under it (pair) or after an em space (pairInline).
-// Use when the document is bilingual; otherwise pass plain strings.
 const pair = (primary, secondary, size = 13) =>
-  secondary ? `${primary}<br><span style="font-size:${size}px">${secondary}</span>` : primary;
+  secondary ? `${primary}<br><span style="font-size:${size}px;font-weight:400">${secondary}</span>` : primary;
 const pairInline = (primary, secondary, size = 14) =>
-  secondary ? `${primary}&emsp;<span style="font-size:${size}px">${secondary}</span>` : primary;
+  secondary ? `${primary}&emsp;<span style="font-size:${size}px;font-weight:400">${secondary}</span>` : primary;
 
-// Titles on the canvas. Recorded so the layout check can see them.
-function title(text, x, y, size = 44) {
-  ctx.font = `700 ${size}px ${FONT_TI}`; ctx.fillStyle = C.title; ctx.fillText(text, x, y);
-  G.boxes.push({ x, y: y - size, w: ctx.measureText(text).width, h: size * 1.2, text: true, label: text });
-  return ctx.measureText(text).width;
+// Editorial Serif Title & Subtitle
+function title(text, x = 60, y = 72, size = 36) {
+  const d = plain({ text, x, y: y - Math.round(size * 0.88), w: 'fit', color: C.title, size, weight: 600, align: 'left', serif: true });
+  return d.offsetWidth;
 }
-function subtitle(text, x, y, size = 22) {
-  ctx.font = `400 ${size}px ${FONT_BD}`; ctx.fillStyle = C.subtitle; ctx.fillText(text, x, y);
-  G.boxes.push({ x, y: y - size, w: ctx.measureText(text).width, h: size * 1.2, text: true, label: text });
+
+function subtitle(text, x = 60, y = 108, size = 18) {
+  const d = plain({ text, x, y: y - Math.round(size * 0.85), w: 'fit', color: C.subtitle, size, weight: 400, align: 'left' });
+  return d.offsetWidth;
+}
+
+// Full editorial header: uppercase pill eyebrow + serif heading + optional subtitle + hairline divider
+function header(eyebrow, heading, o = {}) {
+  const x = o.x ?? 60, top = o.y ?? 32, ruleW = o.w ?? (W - x * 2);
+  let curY = top;
+  if (eyebrow) {
+    const c = resolveColor(o.color || C.accent);
+    const tag = plain({ text: eyebrow, x: x + 12, y: curY + 4, w: 'fit', color: c.accentText || c.stroke, size: 12, weight: 700, align: 'left', mono: true });
+    const pw = tag.offsetWidth + 24, ph = tag.offsetHeight + 8;
+    svgEl('rect', { x, y: curY, width: pw, height: ph, rx: ph / 2, fill: c.fill, stroke: c.soft || c.stroke, 'stroke-width': 1 }, LAYERS.shapes);
+    curY += ph + 12;
+  }
+  const hd = plain({ text: heading, x, y: curY, w: ruleW, color: C.title, size: o.size || 32, weight: 600, align: 'left', serif: true });
+  curY += hd.offsetHeight + 6;
+  if (o.subtitle) {
+    const sb = plain({ text: o.subtitle, x, y: curY, w: ruleW, color: C.subtitle, size: o.subSize || 16, align: 'left' });
+    curY += sb.offsetHeight + 8;
+  }
+  if (o.rule !== false) {
+    svgEl('line', { x1: x, y1: curY + 6, x2: x + ruleW, y2: curY + 6, stroke: C.rule, 'stroke-width': 1 }, LAYERS.frames);
+    curY += 20;
+  }
+  return curY;
+}
+
+// Editorial italic callout aside
+function callout(x, y, w, text, o = {}) {
+  return plain({ text, x, y, w, color: o.color || C.subtitle, size: o.size || 15, align: o.align || 'left', serif: true, italic: true });
 }
 
 // ============================================================
-//  NODES
+//  NODES & ZONES
 // ============================================================
-// node — box + centered title and one sub-line in the box's stroke color. Text keeps o.pad (12px) from the sides.
-//   node(770, 195, 340, 150, C.agent, 'Scheduler', 'leases · retries', { box: { strokeWidth: 3 }, size: 30 })
 function node(x, y, w, h, color, text, sub, o = {}) {
-  const size = o.size || 23, subSize = o.subSize || 15, pad = o.pad ?? 12;
-  box(x, y, w, h, color, o.box || {});
-  const d = lbl({ text, sub, x: x + pad, y, w: w - 2 * pad, color: color.stroke, size, subSize });
-  d.style.top = y + (h - d.offsetHeight) / 2 + 'px';
+  const c = resolveColor(color);
+  const size = o.size || 20, subSize = o.subSize || 14, pad = o.pad ?? 14;
+  const s = box(x, y, w, h, c, o.box || {});
+  let topOffset = 0;
+  if (o.badge) {
+    const bText = plain({ text: o.badge, x: x + pad + 10, y: y + 13, w: 'fit', color: c.focal ? '#ffffff' : (c.badgeText || C.subtitle),
+                          size: 11, weight: 700, align: 'left', mono: true });
+    const bw = bText.offsetWidth + 20, bh = bText.offsetHeight + 6;
+    svgEl('rect', {
+      x: x + pad, y: y + 10, width: bw, height: bh, rx: bh / 2,
+      fill: c.focal ? (c.gradUrl || c.stroke) : (c.badge || C.zoneBg),
+    }, LAYERS.shapes);
+    topOffset = bh + 6;
+  }
+  const d = lbl({
+    text, sub, x: x + pad, y, w: w - 2 * pad,
+    color: c.text || C.ink, subColor: o.accentSub ? (c.accentText || c.stroke) : (c.sub || C.subtitle),
+    size, subSize, align: o.align || (o.badge ? 'left' : 'center'), monoSub: o.monoSub ?? false,
+  });
+  const availH = h - topOffset;
+  d.style.top = (y + topOffset + Math.max(6, (availH - d.offsetHeight) / 2)) + 'px';
+  return s;
 }
 
-// bnode — box + title + a list of detail lines (responsibilities, endpoints, properties), measured and centered.
-//   title: 'API gateway' or ['API gateway', 'API 网关'] (primary, secondary)
-//   items: strings, [primary, secondary] pairs, or 'gap' for extra space
-//   o: { size, secSize, itemSize, itemSecSize, itemGap, pad (side padding, default 16), box }
 function bnode(x, y, w, h, color, t, items = [], o = {}) {
-  box(x, y, w, h, color, o.box || {});
-  btext(x, y, w, h, color, t, items, o);
+  const c = resolveColor(color);
+  const s = box(x, y, w, h, c, o.box || {});
+  btext(x, y, w, h, c, t, items, o);
+  return s;
 }
+
 function btext(x, y, w, h, color, t, items = [], o = {}) {
-  const size = o.size || 22, secSize = o.secSize || Math.round(size * 0.68);
-  const itemSize = o.itemSize || 15, itemSecSize = o.itemSecSize || 13, itemGap = o.itemGap || 4, pad = o.pad ?? 16;
+  const c = resolveColor(color);
+  const size = o.size || 20, secSize = o.secSize || Math.round(size * 0.72);
+  const itemSize = o.itemSize || 14, itemSecSize = o.itemSecSize || 12, itemGap = o.itemGap || 5, pad = o.pad ?? 16;
   const [tp, ts] = Array.isArray(t) ? t : [t, null];
-  let html = `<div class="ti" style="font-size:${size}px">${tp}</div>`;
-  if (ts) html += `<div class="ti" style="font-size:${secSize}px;margin-top:1px">${ts}</div>`;
+  let html = `<div class="ti" style="font-size:${size}px;color:${c.text || C.ink}">${tp}</div>`;
+  if (ts) html += `<div class="bd" style="font-size:${secSize}px;color:${c.sub || C.subtitle};margin-top:2px">${ts}</div>`;
   let pending = 0, first = true;
   items.forEach((it) => {
-    if (it === 'gap') { pending += 12; return; }
+    if (it === 'gap') { pending += 10; return; }
     const [p, s] = Array.isArray(it) ? it : [it, null];
-    html += `<div style="margin-top:${(first ? 8 : itemGap) + pending}px;opacity:.88">` +
-            `<div style="font-size:${itemSize}px">${p}</div>` +
-            (s ? `<div style="font-size:${itemSecSize}px">${s}</div>` : '') + `</div>`;
+    const cls = o.monoItems ? 'mono' : 'bd';
+    html += `<div style="margin-top:${(first ? 8 : itemGap) + pending}px;color:${c.sub || C.subtitle}">` +
+            `<div class="${cls}" style="font-size:${itemSize}px">${p}</div>` +
+            (s ? `<div style="font-size:${itemSecSize}px;opacity:.85">${s}</div>` : '') + `</div>`;
     first = false; pending = 0;
   });
-  const d = plain({ text: html, x: x + pad, y, w: w - 2 * pad, color: color.stroke, size: itemSize });
+  const d = plain({ text: html, x: x + pad, y, w: w - 2 * pad, color: c.text || C.ink, size: itemSize, align: o.align || 'center' });
   d.style.top = y + (h - d.offsetHeight) / 2 + 'px';
 }
 
-// frame — dashed boundary: zone, trust boundary, network, process, subsystem.
-// Four dashed lines, never rc.rectangle (a rough rectangle can paint its fill over the nodes inside).
-// The label sits on the top edge on LABEL_BG; o.labelX moves it along the edge (default 18).
-//   frame(340, 280, 1330, 210, C.tools, 'Isolated execution ④')
+// Frame — rounded dashed zone container (rx=20) with soft tinted ground
 function frame(x, y, w, h, color, label, o = {}) {
-  const labelX = o.labelX ?? 18;
-  const op = { stroke: color.stroke, strokeWidth: 1.6, roughness: 1.2, strokeLineDash: [10, 6] };
-  rc.line(x, y, x + w, y, op); rc.line(x + w, y, x + w, y + h, op);
-  rc.line(x + w, y + h, x, y + h, op); rc.line(x, y + h, x, y, op);
+  const c = resolveColor(color);
+  const labelX = o.labelX ?? 20;
+  const stroke = c.focal ? c.stroke : (o.stroke || C.border);
+  const fill = o.fill ?? (c.focal ? c.fill : C.zoneBg);
+  svgEl('rect', {
+    x, y, width: w, height: h, rx: o.rx ?? R.zone,
+    fill, 'fill-opacity': o.fillOpacity ?? (c.focal ? 0.55 : 0.72),
+    stroke, 'stroke-width': 1.4, 'stroke-dasharray': '7 5', 'stroke-linecap': 'round',
+  }, LAYERS.frames);
   G.frames.push({ x, y, w, h });
   [[x, y, x + w, y], [x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y]]
-    .forEach(([a, b, c, d]) => addLine(a, b, c, d, 'frame'));
-  if (label) plain({ text: label, x: x + labelX, y: y - 13, w: 'fit', color: color.stroke,
-                     size: 17, weight: 700, bg: LABEL_BG, align: 'left' }).dataset.frame = '1';
+    .forEach(([a, b, cc, dd]) => addLine(a, b, cc, dd, 'frame'));
+  if (label) {
+    const lc = c.focal ? (c.accentText || c.stroke) : C.subtitle;
+    const d = plain({ text: label, x: x + labelX, y: y - 12, w: 'fit', color: lc,
+                      size: 13.5, weight: 700, bg: LABEL_BG, align: 'left', mono: o.mono ?? false });
+    d.dataset.frame = '1';
+  }
 }
 
 // ============================================================
 //  SEQUENCE DIAGRAMS
 // ============================================================
-// lifeline — participant box centered on x at the top, dashed line down to `bottom`.
-// o: { w, h, size, subSize, box } — the main subject gets { w: 230, box: { strokeWidth: 3 } }
-//   lifeline(200, 120, 980, C.user, 'Browser')
 function lifeline(x, top, bottom, color, text, sub, o = {}) {
-  const w = o.w || 190, h = o.h || 72;
-  node(x - w / 2, top, w, h, color, text, sub, { size: o.size || 21, subSize: o.subSize || 14, box: o.box });
-  rc.line(x, top + h, x, bottom, { stroke: color.stroke, strokeWidth: 1.4, roughness: 0.8, strokeLineDash: [6, 7] });
+  const c = resolveColor(color);
+  const w = o.w || 184, h = o.h || 64;
+  const s = node(x - w / 2, top, w, h, c, text, sub, { size: o.size || 18, subSize: o.subSize || 13, box: o.box });
+  svgEl('line', {
+    x1: x, y1: top + h, x2: x, y2: bottom,
+    stroke: c.focal ? c.soft || c.stroke : C.border, 'stroke-width': 1.5, 'stroke-dasharray': '5 5', 'stroke-linecap': 'round',
+  }, LAYERS.frames);
   addLine(x, top + h, x, bottom, 'lifeline');
+  return s;
 }
 
-// msg — message between two lifelines at height y, label centered above the arrow.
-//   msg(200, 620, 300, '① GET /authorize')            call
-//   msg(620, 200, 360, '302 → callback', { reply: true }) reply (dashed)
-//   msg(620, 620, 420, 'validate PKCE')                 self-call (loop on the right)
-//   msg(620, 900, 480, 'timeout', { error: true })      failure (red dashed)
+function activation(x, y1, y2, color) {
+  const c = resolveColor(color || C.accent);
+  svgEl('rect', {
+    x: x - 5, y: y1, width: 10, height: Math.max(12, y2 - y1), rx: 5,
+    fill: c.fill, stroke: c.stroke, 'stroke-width': 1.4,
+  }, LAYERS.shapes);
+}
+
 function msg(x1, x2, y, text, o = {}) {
-  const style = o.error ? RED : o.reply ? { strokeLineDash: [8, 6] } : {};
-  const size = o.size || 16;
+  const isErr = !!o.error, isFocal = !!o.focal;
+  const stroke = isErr ? C.error.stroke : isFocal ? C.accent.stroke : C.flow;
+  const tc = isErr ? C.error.accentText : isFocal ? C.accent.accentText : C.ink;
+  const style = isErr ? RED : o.reply ? { stroke, strokeLineDash: [6, 4] } : { stroke };
+  const size = o.size || 14;
   if (x1 === x2) {
-    route([[x1, y], [x1 + 60, y], [x1 + 60, y + 34], [x1 + 4, y + 34]], style);
-    plain({ text, x: x1 + 72, y: y + 6, w: 'fit', color: o.error ? C.error.stroke : C.flow, size, align: 'left', bg: LABEL_BG });
+    route([[x1 + 4, y], [x1 + 56, y], [x1 + 56, y + 34], [x1 + 6, y + 34]], Object.assign({ radius: 10 }, style));
+    plain({ text, x: x1 + 68, y: y + 7, w: 'fit', color: tc, size, align: 'left', bg: LABEL_BG, mono: o.mono ?? true });
     return;
   }
   const dir = Math.sign(x2 - x1);
-  arrow(x1 + dir * 4, y, x2 - dir * 4, y, style);
-  // Fitted label on ivory, centered over the arrow: it masks only the lifelines it actually sits on
-  const d = plain({ text, cx: (x1 + x2) / 2, y: 0, w: 'fit', color: o.error ? C.error.stroke : C.flow, size, bg: LABEL_BG });
+  arrow(x1 + dir * 6, y, x2 - dir * 6, y, style);
+  const d = plain({ text, cx: (x1 + x2) / 2, y: 0, w: 'fit', color: tc, size, weight: isFocal || isErr ? 600 : 500, bg: LABEL_BG, mono: o.mono ?? true });
   d.style.top = y - d.offsetHeight - 5 + 'px';
 }
 
+function fragment(x1, x2, y1, y2, operator, guard, o = {}) {
+  const c = resolveColor(o.color || C.accent);
+  svgEl('rect', {
+    x: x1, y: y1, width: x2 - x1, height: y2 - y1, rx: 16,
+    fill: C.zoneBg, 'fill-opacity': '0.5', stroke: C.border, 'stroke-width': 1.3, 'stroke-dasharray': '6 4',
+  }, LAYERS.frames);
+  G.frames.push({ x: x1, y: y1, w: x2 - x1, h: y2 - y1 });
+  [[x1, y1, x2, y1], [x2, y1, x2, y2], [x2, y2, x1, y2], [x1, y2, x1, y1]]
+    .forEach(([a, b, cc, dd]) => addLine(a, b, cc, dd, 'frame'));
+
+  const tag = plain({ text: operator.toUpperCase(), x: x1 + 20, y: y1 + 10, w: 'fit', color: '#ffffff', size: 11.5, weight: 700, align: 'left', mono: true });
+  const tw = tag.offsetWidth + 20, th = tag.offsetHeight + 6;
+  svgEl('rect', { x: x1 + 10, y: y1 + 7, width: tw, height: th, rx: th / 2, fill: c.gradUrl || c.stroke }, LAYERS.shapes);
+  G.boxes.push({ x: x1 + 10, y: y1 + 7, w: tw, h: th });
+
+  if (guard) plain({ text: `[${guard}]`, x: x1 + tw + 20, y: y1 + 9, w: 'fit', color: C.subtitle, size: 13, align: 'left', bg: LABEL_BG, mono: true });
+  if (o.else) {
+    svgEl('line', { x1, y1: o.else.y, x2, y2: o.else.y, stroke: C.border, 'stroke-width': 1.3, 'stroke-dasharray': '5 4' }, LAYERS.frames);
+    addLine(x1, o.else.y, x2, o.else.y, 'frame');
+    if (o.else.guard) plain({ text: `[${o.else.guard}]`, x: x1 + 14, y: o.else.y + 6, w: 'fit', color: C.subtitle, size: 13, align: 'left', bg: LABEL_BG, mono: true });
+  }
+}
+
 // ============================================================
-//  KEYS AND NOTES
+//  LAYOUT, LINKS, DECISIONS & BUDGET BARS
 // ============================================================
-// notes — numbered points under the diagram; the numbers match circled numbers on the diagram.
-//   notes(60, 1212, 2880, 'Security principles · numbers match the diagram',
-//         [{ title: '① Single entry', body: 'Only the gateways face the internet ...' }, ...], 4)
-function notes(x, y, w, heading, items, cols = 4, gap = 36) {
-  rc.line(x, y, x + w, y, { stroke: C.caption, strokeWidth: 1.2, roughness: 1.2 });
-  const hd = plain({ text: heading, x, y: y + 16, w: 'fit', color: C.title, size: 21, weight: 700, align: 'left' });
+function grid(x, y, cols, rows, cellW, cellH, gapX = 0, gapY = 0) {
+  return (col, row, colSpan = 1, rowSpan = 1) => ({
+    x: x + col * (cellW + gapX), y: y + row * (cellH + gapY),
+    w: colSpan * cellW + (colSpan - 1) * gapX, h: rowSpan * cellH + (rowSpan - 1) * gapY,
+  });
+}
+
+function link(a, b, o = {}) {
+  const opposite = { right: 'left', left: 'right', top: 'bottom', bottom: 'top' };
+  const out = { right: [1, 0], left: [-1, 0], bottom: [0, 1], top: [0, -1] };
+  const horiz = (side) => side === 'left' || side === 'right';
+  let from = o.from, to = o.to, fromAt = o.fromAt, toAt = o.toAt;
+  if (!from) {
+    const gaps = { right: b.x - (a.x + a.w), left: a.x - (b.x + b.w), bottom: b.y - (a.y + a.h), top: a.y - (b.y + b.h) };
+    from = Object.keys(gaps).reduce((m, k) => (gaps[k] > gaps[m] ? k : m), 'right');
+  }
+  if (!to) to = opposite[from];
+  if (to === opposite[from] && fromAt === undefined && toAt === undefined) {
+    const [sa, sb] = horiz(from) ? [a.span.y, b.span.y] : [a.span.x, b.span.x];
+    const lo = Math.max(sa[0], sb[0]), hi = Math.min(sa[1], sb[1]);
+    if (hi - lo > 8 || (hi >= lo && (sa[0] === sa[1] || sb[0] === sb[1]))) {
+      const m = (lo + hi) / 2;
+      [fromAt, toAt] = horiz(from) ? [(m - a.y) / a.h, (m - b.y) / b.h] : [(m - a.x) / a.w, (m - b.x) / b.w];
+    }
+  }
+  const p0 = a[from](fromAt ?? 0.5), q = b[to](toAt ?? 0.5);
+  const p1 = [q[0] + out[to][0] * 3, q[1] + out[to][1] * 3];
+  let pts;
+  if (horiz(from) === horiz(to)) {
+    const i = horiz(from) ? 0 : 1;
+    let m = o.mid;
+    if (m === undefined) {
+      m = to === opposite[from] ? (p0[i] + p1[i]) / 2
+        : out[from][i] > 0 ? Math.max(p0[i], q[i]) + 40 : Math.min(p0[i], q[i]) - 40;
+    }
+    if (to === opposite[from] && Math.abs(p0[1 - i] - p1[1 - i]) < 1) pts = [p0, p1];
+    else pts = i === 0 ? [p0, [m, p0[1]], [m, p1[1]], p1] : [p0, [p0[0], m], [p1[0], m], p1];
+  } else {
+    pts = horiz(from) ? [p0, [p1[0], p0[1]], p1] : [p0, [p0[0], p1[1]], p1];
+  }
+  const style = Object.assign({}, o.focal ? { stroke: C.accent.stroke, strokeWidth: 1.9 } : {}, o.style || {});
+  route(pts, style);
+  if (o.label) {
+    let k = 0, best = -1;
+    for (let j = 0; j < pts.length - 1; j++) {
+      const l = Math.abs(pts[j + 1][0] - pts[j][0]) + Math.abs(pts[j + 1][1] - pts[j][1]);
+      if (l > best) { best = l; k = j; }
+    }
+    const [[x1, y1], [x2, y2]] = [pts[k], pts[k + 1]];
+    const color = o.focal ? C.accent.accentText : (style.stroke === C.error.stroke ? C.error.accentText : (style.stroke || C.flow));
+    const f = o.labelAt ?? 0.5;
+    if (y1 === y2) {
+      const d = plain({ text: o.label, cx: x1 + (x2 - x1) * f, y: 0, w: 'fit', color, size: o.size || 13.5, weight: 500, bg: LABEL_BG, mono: o.mono ?? true });
+      d.style.top = (o.labelSide === 'below' ? y1 + 6 : y1 - d.offsetHeight - 6) + 'px';
+    } else {
+      const d = plain({ text: o.label, x: x1 + 10, y: 0, w: 'fit', color, size: o.size || 13.5, weight: 500, bg: LABEL_BG, align: 'left', mono: o.mono ?? true });
+      d.style.top = y1 + (y2 - y1) * f - d.offsetHeight / 2 + 'px';
+      if (o.labelSide === 'left') { d.style.left = x1 - 10 - d.offsetWidth + 'px'; d.style.textAlign = 'right'; }
+    }
+  }
+  return pts;
+}
+
+// Concentric rounded proportion / budget bar (outer track rx=14, inner segments rx=9)
+function scaleBar(x, y, w, h, segments, o = {}) {
+  const max = o.max ?? segments.reduce((n, sg) => n + sg.value, 0), unit = o.unit ?? '', size = o.size || 14;
+  svgEl('rect', { x, y, width: w, height: h, rx: R.card, fill: C.zoneBg, stroke: C.border, 'stroke-width': 1.3 }, LAYERS.frames);
+  const pad = 5, innerW = w - pad * 2, innerH = h - pad * 2;
+  const sx = (v) => x + pad + (innerW * v) / max;
+  let v = 0;
+  segments.forEach((sg) => {
+    const c = resolveColor(sg.color);
+    const x1 = sx(v) + 1.5, x2 = sx(v + sg.value) - 1.5;
+    const sw = Math.max(4, x2 - x1);
+    box(x1, y + pad, sw, innerH, c, { rx: 9, strokeWidth: c.focal ? 1.8 : 1.2 });
+    if (sg.label) {
+      const tc = c.focal ? (c.accentText || c.text) : (c.text || C.ink);
+      const d = plain({ text: sg.label, cx: (x1 + x2) / 2, y: 0, w: 'fit', color: tc, size, weight: 600 });
+      d.style.top = (d.offsetWidth <= sw - 14 ? y + (h - d.offsetHeight) / 2 : y + h + 8) + 'px';
+    }
+    v += sg.value;
+  });
+  if (v < max && o.rest) {
+    const d = plain({ text: o.rest, cx: (sx(v) + sx(max)) / 2, y: 0, w: 'fit', color: C.subtitle, size: size - 1, mono: true });
+    d.style.top = y + (h - d.offsetHeight) / 2 + 'px';
+  }
+  (o.marks || []).forEach((mk) => {
+    const c = resolveColor(mk.color || C.accent);
+    const mx = sx(mk.at), stroke = c.stroke;
+    svgEl('line', { x1: mx, y1: y - 14, x2: mx, y2: y + h + 6, stroke, 'stroke-width': 2, 'stroke-dasharray': '5 4', 'stroke-linecap': 'round' }, LAYERS.marks);
+    addLine(mx, y - 14, mx, y + h + 6, 'mark');
+    const d = plain({ text: mk.label ?? `${mk.at}${unit}`, cx: mx, y: 0, w: 'fit', color: c.accentText || stroke, size: size - 1, weight: 700, mono: true });
+    d.style.top = y - 18 - d.offsetHeight + 'px';
+  });
+  return sx;
+}
+
+// Decision — double-ring rounded Pill Gate
+function decision(cx, cy, text, o = {}) {
+  const w = o.w || 220, h = o.h || 78, c = resolveColor(o.color || C.accent);
+  const s = pillGate(cx, cy, w, h, c);
+  const d = plain({ text, x: cx - w * 0.36, y: 0, w: w * 0.72, color: c.text || C.ink, size: o.size || 16, weight: 700 });
+  d.style.top = cy - d.offsetHeight / 2 + 'px';
+  return s;
+}
+
+function branch(d, target, answer, o = {}) {
+  return link(d, target, Object.assign({ label: answer }, o, o.degraded ? { style: RED } : {}));
+}
+
+// ============================================================
+//  NOTES & LEGEND
+// ============================================================
+function notes(x, y, w, heading, items, cols = 4, gap = 32) {
+  svgEl('line', { x1: x, y1: y, x2: x + w, y2: y, stroke: C.rule, 'stroke-width': 1 }, LAYERS.frames);
+  const hd = plain({ text: heading, x, y: y + 14, w: 'fit', color: C.title, size: 17, weight: 600, align: 'left', serif: true });
   const colW = (w - gap * (cols - 1)) / cols;
-  let rowY = y + 16 + hd.offsetHeight + 18;
+  let rowY = y + 14 + hd.offsetHeight + 14;
   for (let r = 0; r < items.length; r += cols) {
     let rowH = 0;
     items.slice(r, r + cols).forEach((it, i) => {
-      const d = plain({ x: x + i * (colW + gap), y: rowY, w: colW, size: 16, align: 'left',
-        text: `<div class="ti" style="font-size:20px;color:${C.title}">${it.title}</div>` +
-              `<div style="margin-top:6px;line-height:1.45;color:${C.subtitle}">${it.body}</div>` });
+      const d = plain({
+        x: x + i * (colW + gap), y: rowY, w: colW, size: 14.5, align: 'left',
+        text: `<div class="ti" style="font-size:16px;color:${C.title}">${it.title}</div>` +
+              `<div style="margin-top:5px;line-height:1.45;color:${C.subtitle}">${it.body}</div>`,
+      });
       rowH = Math.max(rowH, d.offsetHeight);
     });
-    rowY += rowH + 26;
+    rowY += rowH + 22;
   }
-  return rowY;   // y below the last row
+  return rowY;
 }
 
-// legend — color key, required when a diagram uses more than 5 colors; list only the colors used.
-//   legend(80, 1000, [{ c: C.user, n: 'Client', z: 'browser · CLI' }, ...], 3, 300)
-function legend(x, y, items, cols = 3, colW = 300, heading = 'Legend') {
-  plain({ text: heading, x, y: y - 30, w: 'fit', color: C.title, size: 20, weight: 700, align: 'left' });
+function legend(x, y, items, cols = 4, colW = 260, heading = 'Legend') {
+  plain({ text: heading, x, y: y - 26, w: 'fit', color: C.subtitle, size: 13, weight: 700, align: 'left', mono: true });
   items.forEach((it, i) => {
-    const ix = x + (i % cols) * colW, iy = y + Math.floor(i / cols) * 62;
-    rc.rectangle(ix, iy, 36, 26, opts(it.c, { strokeWidth: 2, roughness: 1.3 }));
-    plain({ text: it.n, x: ix + 48, y: iy - 1, w: colW - 60, color: it.c.stroke, size: 19, weight: 700, align: 'left' });
-    if (it.z) plain({ text: it.z, x: ix + 48, y: iy + 24, w: colW - 60, color: C.caption, size: 15, align: 'left' });
+    const c = resolveColor(it.c);
+    const ix = x + (i % cols) * colW, iy = y + Math.floor(i / cols) * 52;
+    svgEl('rect', { x: ix, y: iy, width: 28, height: 20, rx: 6, fill: c.fill, stroke: c.stroke, 'stroke-width': c.focal ? 1.8 : 1.4 }, LAYERS.shapes);
+    plain({ text: it.n, x: ix + 38, y: iy - 1, w: colW - 48, color: c.accentText || c.text || C.ink, size: 15, weight: 700, align: 'left' });
+    if (it.z) plain({ text: it.z, x: ix + 38, y: iy + 20, w: colW - 48, color: C.caption, size: 12.5, align: 'left', mono: true });
   });
 }
 
@@ -377,39 +922,38 @@ function legend(x, y, items, cols = 3, colW = 300, heading = 'Legend') {
 //  MAIN — replace with your diagram
 // ============================================================
 function main() {
-  // Concept color binding (diagram-binding.md):
-  //   C.user = 用户 · C.agent = 在线检索 (主角) · C.llm = 模型 · C.memory = 存储
-  // Not in this diagram: external, subagent, im, error
-  title('在线检索 · 一次搜索请求的链路', 70, 80);
-  subtitle('Query 理解 → 多路召回 → 排序 → 结果组装 · 全链路毫秒级响应', 70, 118);
+  // Sources: illustrative vertical-search online retrieval pipeline (diagram-binding.md).
+  // Coordinated accents:
+  //   C.coral = 在线检索 (主角) · C.azure = 用户 · C.iris = 模型 · C.store = 存储
+  kind('flow');
 
-  node(70, 330, 200, 120, C.user, '用户', '输入查询词');
+  header('VERTICAL SEARCH · FIGURE 3', '在线检索 · 一次搜索请求的链路', {
+    subtitle: 'Query 理解 → 多路召回 → 排序 → 结果组装 · 全链路毫秒级响应',
+    x: 70, w: 1600,
+  });
+
+  node(70, 330, 200, 120, C.azure, '用户', '输入查询词');
 
   const P = [['① Query 理解', '分词 · 纠错 · 意图识别'], ['② 多路召回', '关键词 + 向量 · 千条候选'],
              ['③ 排序', '粗排 → 精排 · 取 Top N'], ['④ 结果组装', '摘要 · 高亮 · 分页']];
-  const PX = i => 380 + i * 340;
-  P.forEach(([t, s], i) => node(PX(i), 330, 230, 120, C.agent, t, s));
-  frame(340, 282, 1330, 210, C.agent, '在线检索');
-  for (let i = 0; i < 3; i++) arrow(PX(i) + 232, 390, PX(i + 1) - 4, 390);
+  const PX = (i) => 380 + i * 340;
+  frame(340, 282, 1330, 210, C.coral, '在线检索');
+  P.forEach(([t, s], i) => node(PX(i), 330, 230, 120, C.coral, t, s));
+  for (let i = 0; i < 3; i++) arrow(PX(i) + 232, 390, PX(i + 1) - 4, 390, { stroke: C.coral.stroke, strokeWidth: 1.9 });
 
-  arrow(272, 390, 376, 390);
-  plain({ text: '查询词', x: 274, y: 356, w: 60, size: 15, bg: LABEL_BG });
+  arrow(272, 390, 376, 390, { stroke: C.coral.stroke, strokeWidth: 1.9 });
+  plain({ text: '查询词', x: 274, y: 356, w: 'fit', size: 14, bg: LABEL_BG });
 
-  // 结果返回: 折线 (结果组装 → 上方 → 用户)
-  const fo = { stroke: C.flow, strokeWidth: 2, roughness: 1.4 };
-  rc.line(PX(3) + 115, 328, PX(3) + 115, 205, fo);
-  rc.line(PX(3) + 115, 205, 170, 205, fo);
-  arrow(170, 205, 170, 326);
-  plain({ text: '⑤ 搜索结果页', x: 840, y: 192, w: 130, size: 17, bg: LABEL_BG });
+  route([[PX(3) + 115, 328], [PX(3) + 115, 210], [170, 210], [170, 326]]);
+  plain({ text: '⑤ 搜索结果页', x: 840, y: 194, w: 130, size: 15, bg: LABEL_BG });
 
-  node(PX(0), 610, 230, 100, C.llm, 'Embedding 模型', '查询转向量', { size: 21 });
-  node(PX(1), 610, 110, 100, C.memory, '倒排索引', '关键词', { size: 19 });
-  node(PX(1) + 120, 610, 110, 100, C.memory, '向量库', '语义', { size: 19 });
-  node(PX(2), 610, 230, 100, C.llm, '排序模型', '相关性打分', { size: 21 });
-  node(PX(3), 610, 230, 100, C.memory, '正排库', '标题 · 摘要 · 字段', { size: 21 });
-  [PX(0) + 115, PX(1) + 55, PX(1) + 175, PX(2) + 115, PX(3) + 115].forEach(x => arrow(x, 608, x, 454));
+  node(PX(0), 600, 230, 100, C.iris, 'Embedding 模型', '查询转向量', { size: 18 });
+  node(PX(1), 600, 110, 100, C.store, '倒排索引', '关键词', { size: 17 });
+  node(PX(1) + 120, 600, 110, 100, C.store, '向量库', '语义', { size: 17 });
+  node(PX(2), 600, 230, 100, C.iris, '排序模型', '相关性打分', { size: 18 });
+  node(PX(3), 600, 230, 100, C.store, '正排库', '标题 · 摘要 · 字段', { size: 18 });
+  [PX(0) + 115, PX(1) + 55, PX(1) + 175, PX(2) + 115, PX(3) + 115].forEach((x) => arrow(x, 598, x, 454));
 }
-
 main();
 window.__renderDone = true;
 </script>

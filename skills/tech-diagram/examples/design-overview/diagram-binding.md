@@ -18,12 +18,12 @@ Not drawn as figures: budget numbers (§6) and alternatives considered (§7) sta
 
 | Concept category | Components | Color slot | Shape |
 |---|---|---|---|
-| User | User | `C.user` steel blue | Box |
-| Assistant front (protagonist) | Assistant front · its five context layers | `C.agent` brick orange | Box; the front's box is ivory-filled with `strokeWidth: 3` so the layers inside it read |
-| Model | Model | `C.llm` indigo | Box |
-| Background work | Compaction job | `C.subagent` caramel | Box |
-| Stores | Ready results · Ledger · Turn log | `C.memory` chestnut | Box |
-| Failure and degraded paths | Inline compaction · discarded result | `C.error` brick red | Red dashed arrow, hexagon |
+| User | User | `C.azure` Azure Sky | Box |
+| Assistant front (protagonist) | Assistant front · its five context layers | `C.coral` Sunset Coral (focal) | Box; the front's box is ivory-filled with `strokeWidth: 3` so the layers inside it read |
+| Model | Model | `C.iris` Iris Violet | Box |
+| Background work | Compaction job | `C.glacier` Glacier Indigo | Box |
+| Stores | Ready results · Ledger · Turn log | `C.store` neutral stone | Box |
+| Failure and degraded paths | Inline compaction · discarded result | `C.error` Deep Plum | Red dashed arrow, hexagon |
 
 ## Rulings on ambiguous concepts
 

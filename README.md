@@ -100,7 +100,7 @@ The commands above work as written in MCode and Claude Code; in Codex, write `$d
 | [review-rules](skills/review-rules/SKILL.md) | Criteria for code and design review, for re-checking findings and for judging fixes: reuse, necessary change, complexity, extensibility, ownership |
 | [explain-as-fool](skills/explain-as-fool/SKILL.md) | Explains a topic to someone who knows nothing about it; other Skills reuse its writing rules |
 | [agent-prompt-rules](skills/agent-prompt-rules/SKILL.md) | Rules, each linked to Anthropic and OpenAI sources, for writing and reviewing prompts for agents, multi-agent pipelines, SKILL.md files and instruction files such as AGENTS.md |
-| [tech-diagram](skills/tech-diagram/SKILL.md) | Plans the figures a document needs, then draws hand-drawn style technical diagrams (architecture with trust zones, flows, sequences, lifecycles) from the sources it is given, as an HTML source and a PNG whose layout a script checks, checked against the text they illustrate |
+| [tech-diagram](skills/tech-diagram/SKILL.md) | Plans the figures a document needs, then draws rounded-editorial SVG technical and quantitative diagrams across 56 visual types (architecture, architecture delta, flows, sequences, state machines, schemas, packet layouts, Wardley maps, Sankey, axonometric views and statistical charts, plus an opt-in rough.js hand-drawn mode) from the sources it is given, as an HTML source and a layout-checked PNG |
 
 The development workflow uses repo-readiness, core-grill, core-spec, deliver, review-rules and explain-as-fool; the others can be used on their own.
 
