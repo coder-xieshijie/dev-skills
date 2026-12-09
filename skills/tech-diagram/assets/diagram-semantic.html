@@ -686,12 +686,31 @@ function link(a, b, o = {}) {
     from = Object.keys(gaps).reduce((m, k) => (gaps[k] > gaps[m] ? k : m), 'right');
   }
   if (!to) to = opposite[from];
-  if (to === opposite[from] && fromAt === undefined && toAt === undefined) {
-    const [sa, sb] = horiz(from) ? [a.span.y, b.span.y] : [a.span.x, b.span.x];
-    const lo = Math.max(sa[0], sb[0]), hi = Math.min(sa[1], sb[1]);
-    if (hi - lo > 8 || (hi >= lo && (sa[0] === sa[1] || sb[0] === sb[1]))) {
-      const m = (lo + hi) / 2;
-      [fromAt, toAt] = horiz(from) ? [(m - a.y) / a.h, (m - b.y) / b.h] : [(m - a.x) / a.w, (m - b.x) / b.w];
+  if (to === opposite[from]) {
+    const isH = horiz(from);
+    const [sa, sb] = isH ? [a.span.y, b.span.y] : [a.span.x, b.span.x];
+    const atA = (v) => (isH ? (v - a.y) / a.h : (v - a.x) / a.w);
+    const atB = (v) => (isH ? (v - b.y) / b.h : (v - b.x) / b.w);
+    const padA = sa[1] > sa[0] ? Math.min(8, (sa[1] - sa[0]) * 0.15) : 0;
+    const padB = sb[1] > sb[0] ? Math.min(8, (sb[1] - sb[0]) * 0.15) : 0;
+    if (fromAt === undefined && toAt === undefined) {
+      const lo = Math.max(sa[0], sb[0]), hi = Math.min(sa[1], sb[1]);
+      if (hi - lo > 8 || (hi >= lo && (sa[0] === sa[1] || sb[0] === sb[1]))) {
+        const m = (lo + hi) / 2;
+        [fromAt, toAt] = [atA(m), atB(m)];
+      }
+    } else if (fromAt !== undefined && toAt === undefined) {
+      const v = a[from](fromAt)[isH ? 1 : 0];
+      if (v >= sb[0] + padB && v <= sb[1] - padB) toAt = atB(v);
+    } else if (toAt !== undefined && fromAt === undefined) {
+      const v = b[to](toAt)[isH ? 1 : 0];
+      if (v >= sa[0] + padA && v <= sa[1] - padA) fromAt = atA(v);
+    } else if (o.mid === undefined) {
+      const va = a[from](fromAt)[isH ? 1 : 0], vb = b[to](toAt)[isH ? 1 : 0];
+      const m = (va + vb) / 2;
+      if (Math.abs(va - vb) < 20 && m >= Math.max(sa[0] + padA, sb[0] + padB) && m <= Math.min(sa[1] - padA, sb[1] - padB)) {
+        [fromAt, toAt] = [atA(m), atB(m)];
+      }
     }
   }
   const p0 = a[from](fromAt ?? 0.5), q = b[to](toAt ?? 0.5);

@@ -152,6 +152,7 @@ export function checkLayout({ stage, style = 'handdrawn', boxes = [], frames = [
 const END_GAP = 8;
 const DETOUR_RATIO = 1.8;
 const DETOUR_MIN = 200;
+const SHORT_JOG_MIN = 24;
 const MIN_DISPLAY_PX = 8;
 const MARGIN_MAX = 120;
 const RIGHT_ANGLE_KINDS = new Set(['architecture', 'architecture-delta', 'flow', 'flowchart', 'overview', 'tree', 'org-chart', 'deployment']);
@@ -229,6 +230,13 @@ export function checkWarnings({ stage, kind = null, boxes = [], frames = [], lin
     if (path > DETOUR_RATIO * direct && path - direct > DETOUR_MIN) {
       add('detour', `the arrow ${ends(segs)} runs ${Math.round(path)}px for ends ${Math.round(direct)}px apart; ` +
         'move one end next to the other or route it through a nearer corridor');
+    }
+    if (segs.length >= 3) {
+      const jog = segs.slice(1, -1).find((s) => !isDiagonal(s) && len(s) > 0.5 && len(s) < SHORT_JOG_MIN);
+      if (jog) {
+        add('short-jog', `the arrow ${ends(segs)} has a ${Math.round(len(jog))}px jog ${at(jog.x1, jog.y1)} → ${at(jog.x2, jog.y2)}; ` +
+          `align the attach points into a straight arrow or separate them by at least ${SHORT_JOG_MIN}px`);
+      }
     }
   }
 

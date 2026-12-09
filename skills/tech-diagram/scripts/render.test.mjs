@@ -267,3 +267,37 @@ test('editorial layout helpers (4 accents, pill gate, scaleBar, lifelines) retur
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('link() projects single-sided fromAt/toAt and snaps near-aligned anchors into straight lines across all 4 styles', { skip: !findChrome() && 'Chrome not found' }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tech-diagram-straight-link-'));
+  const STRAIGHT_LINKS = `function main() {
+    kind('architecture');
+    const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(what + ': ' + JSON.stringify(a)); };
+    const left = box(80, 80, 220, 140, C.agent);
+    const hub = box(420, 80, 260, 360, C.agent);
+    const right = box(800, 220, 220, 140, C.agent);
+    // 1. Single-sided toAt projects straight onto left's overlapping right edge (instead of 0.5 S-jog)
+    const p1 = link(left, hub, { from: 'right', to: 'left', toAt: 0.2 });
+    eq(p1.length, 2, 'single-sided toAt stays 2-point straight');
+    eq(p1[0][1], p1[1][1], 'single-sided toAt horizontal y');
+    // 2. Single-sided fromAt projects straight onto right's overlapping left edge
+    const p2 = link(hub, right, { from: 'right', fromAt: 0.55, to: 'left' });
+    eq(p2.length, 2, 'single-sided fromAt stays 2-point straight');
+    eq(p2[0][1], p2[1][1], 'single-sided fromAt horizontal y');
+    // 3. Hand-estimated fromAt + toAt differing by 6px (< 20px) inside overlap snaps straight
+    const p3 = link(hub, right, { from: 'right', fromAt: 0.70, to: 'left', toAt: 0.84 });
+    eq(p3.length, 2, 'near-aligned dual fraction snaps to 2-point straight');
+    eq(p3[0][1], p3[1][1], 'near-aligned dual fraction horizontal y');
+  }`;
+  try {
+    for (const [name, tpl] of [['editorial', template], ['semantic', semantic], ['handdrawn-v2', handdrawnV2], ['handdrawn', handdrawn]]) {
+      const f = join(dir, `${name}.html`);
+      writeFileSync(f, withMain(tpl, STRAIGHT_LINKS).replace('const W = 1560, H = 460;', 'const W = 1100, H = 520;'));
+      const r = await render(f, { scale: 1, chromeArgs: OFFLINE });
+      assert.deepEqual(r.issues, [], `${name} issues`);
+      assert.deepEqual(r.warnings.filter((w) => w.type === 'short-jog'), [], `${name} short-jog`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

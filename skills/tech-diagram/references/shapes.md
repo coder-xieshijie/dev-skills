@@ -38,7 +38,7 @@ Pointed diamonds and sharp hexagons clash with rounded cards and waste horizonta
   - `svgEl(tag, attrs, parent?)` and `svgGroup(attrs, parent?)` — append arbitrary SVG elements (`<path>`, `<polygon>`, `<circle>`, `<line>`, `<rect>`, `<text>`) into `LAYERS.shapes` / `LAYERS.lines` / `LAYERS.frames`. Call `recordBox(x, y, w, h)` and `addLine(x1, y1, x2, y2, 'arrow', routeId)` when building custom node-and-connector primitives so `layout-check.mjs` validates them; direct `<svg><text>` elements are collected automatically.
 - **Layout & annotations:**
   - `grid(x, y, cols, rows, cellW, cellH, gapX, gapY)` → `cell(col, row, colSpan?, rowSpan?)`.
-  - `link(a, b, { from, to, fromAt, toAt, mid, label, labelSide, labelAt, focal, style })` — orthogonal rounded-bend connector between two shapes.
+  - `link(a, b, { from, to, fromAt, toAt, mid, label, labelSide, labelAt, focal, style })` — orthogonal rounded-bend connector between two shapes (projects a single-sided `fromAt` or `toAt` straight across onto an overlapping opposite edge, and snaps `< 20px` near-aligned opposing anchors into a straight line).
   - `notes(x, y, w, heading, items, cols?)` and `legend(x, y, items, cols?, colW?, heading?)`.
 
 ## Six mandatory connector rules
@@ -46,6 +46,6 @@ Pointed diamonds and sharp hexagons clash with rounded cards and waste horizonta
 1. **Orthogonal routing with `R = 12px` rounded bends.** Off-axis connectors run horizontally and vertically with smooth quadratic rounded elbows (`route()` and `link()` apply `R = 12px` automatically, clamping to `0.45 * segmentLength` on short jogs). Straight `<line>` segments are only for aligned endpoints (exemptions: Wardley dependency lines, Sankey ribbons, Fishbone ribs, Radar/Line/Scatter plots, and Arc/Venn curves).
 2. **Masked labels with breathing room.** Arrow labels sit on a pill-masked background (`bg: LABEL_BG`) offset `6–10px` clear of the stroke, never unmasked across a line and never sitting on a zone boundary.
 3. **No stacked or overlapping strokes.** Offset parallel routes by at least `12px`. Minimize crossings by ordering nodes in each column to match their neighbours.
-4. **Fanned attach points.** Multiple arrows sharing one box edge attach at distinct fractions (`fromAt` / `toAt`, spaced `>= 12px` apart), never piled onto one point.
+4. **Fanned attach points without micro-jogs.** Multiple arrows sharing one box edge attach at distinct fractions (`fromAt` / `toAt`, spaced `>= 12px` apart), never piled onto one point. When connecting overlapping facing edges, either omit the opposite fraction so `link()` projects straight across, or separate intentional Z-route offsets by `>= 24px` (`render.mjs` warns `short-jog` on cramped `< 24px` S-bends).
 5. **Never pass through an unrelated box.** Route around intervening nodes through open corridors (`>= 80–100px` between frames). `render.mjs` fails on `arrow-through-box`.
 6. **Paint lines under shapes.** `LAYERS.lines` sits beneath `LAYERS.shapes` in `assets/diagram.html`, so connectors meet card borders cleanly without bleeding over strokes or badges.

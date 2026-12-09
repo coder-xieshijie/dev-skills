@@ -811,12 +811,31 @@ function link(a, b, o = {}) {
     from = Object.keys(gaps).reduce((m, k) => (gaps[k] > gaps[m] ? k : m), 'right');
   }
   if (!to) to = opposite[from];
-  if (to === opposite[from] && fromAt === undefined && toAt === undefined) {
-    const [sa, sb] = horiz(from) ? [a.span.y, b.span.y] : [a.span.x, b.span.x];
-    const lo = Math.max(sa[0], sb[0]), hi = Math.min(sa[1], sb[1]);
-    if (hi - lo > 8 || (hi >= lo && (sa[0] === sa[1] || sb[0] === sb[1]))) {
-      const m = (lo + hi) / 2;
-      [fromAt, toAt] = horiz(from) ? [(m - a.y) / a.h, (m - b.y) / b.h] : [(m - a.x) / a.w, (m - b.x) / b.w];
+  if (to === opposite[from]) {
+    const isH = horiz(from);
+    const [sa, sb] = isH ? [a.span.y, b.span.y] : [a.span.x, b.span.x];
+    const atA = (v) => (isH ? (v - a.y) / a.h : (v - a.x) / a.w);
+    const atB = (v) => (isH ? (v - b.y) / b.h : (v - b.x) / b.w);
+    const padA = sa[1] > sa[0] ? Math.min(8, (sa[1] - sa[0]) * 0.15) : 0;
+    const padB = sb[1] > sb[0] ? Math.min(8, (sb[1] - sb[0]) * 0.15) : 0;
+    if (fromAt === undefined && toAt === undefined) {
+      const lo = Math.max(sa[0], sb[0]), hi = Math.min(sa[1], sb[1]);
+      if (hi - lo > 8 || (hi >= lo && (sa[0] === sa[1] || sb[0] === sb[1]))) {
+        const m = (lo + hi) / 2;
+        [fromAt, toAt] = [atA(m), atB(m)];
+      }
+    } else if (fromAt !== undefined && toAt === undefined) {
+      const v = a[from](fromAt)[isH ? 1 : 0];
+      if (v >= sb[0] + padB && v <= sb[1] - padB) toAt = atB(v);
+    } else if (toAt !== undefined && fromAt === undefined) {
+      const v = b[to](toAt)[isH ? 1 : 0];
+      if (v >= sa[0] + padA && v <= sa[1] - padA) fromAt = atA(v);
+    } else if (o.mid === undefined) {
+      const va = a[from](fromAt)[isH ? 1 : 0], vb = b[to](toAt)[isH ? 1 : 0];
+      const m = (va + vb) / 2;
+      if (Math.abs(va - vb) < 20 && m >= Math.max(sa[0] + padA, sb[0] + padB) && m <= Math.min(sa[1] - padA, sb[1] - padB)) {
+        [fromAt, toAt] = [atA(m), atB(m)];
+      }
     }
   }
   const p0 = a[from](fromAt ?? 0.5), q = b[to](toAt ?? 0.5);
@@ -955,7 +974,7 @@ function main() {
   });
 
   [['目标网站', '垂直领域站点'], ['合作方 Feed', '结构化数据推送'], ['开放 API', '第三方数据接口']]
-    .forEach(([t, s], i) => node(70, 250 + i * 120, 210, 84, C.external, t, s, { size: 18 }));
+    .forEach(([t, s], i) => node(70, 258 + i * 120, 210, 84, C.external, t, s, { size: 18 }));
 
   channel(380, 196, 240, 62, C.azure);
   lbl({ text: 'URL 抓取队列', x: 380, y: 214, w: 240, color: C.azure.accentText, size: 18 });
@@ -966,15 +985,15 @@ function main() {
   P.forEach(([t, s], i) => node(PX(i), 360, 200, 120, C.glacier, t, s));
   for (let i = 0; i < 3; i++) arrow(PX(i) + 202, 420, PX(i + 1) - 4, 420);
 
-  [292, 412, 532].forEach((y, i) => route([[282, y], [336, y], [336, 396 + i * 24], [396, 396 + i * 24]]));
+  [300, 420, 540].forEach((y, i) => i === 1 ? arrow(282, 420, 396, 420) : route([[282, y], [336, y], [336, 396 + i * 24], [396, 396 + i * 24]]));
   arrow(500, 260, 500, 356);
   plain({ text: '待抓 URL', x: 512, y: 288, w: 86, size: 14.5, bg: LABEL_BG, align: 'left' });
   route([[770, 356], [770, 227], [624, 227]]);
   plain({ text: '新发现链接', x: 660, y: 192, w: 104, size: 14.5, bg: LABEL_BG });
 
   [['倒排索引', '词 → 文档列表'], ['正排库', '文档 ID → 内容'], ['向量库', '语义向量 · 近邻检索']]
-    .forEach(([t, s], i) => node(1530, 250 + i * 120, 230, 84, C.store, t, s, { size: 18 }));
-  [292, 412, 532].forEach((y, i) => route([[1412, 396 + i * 24], [1484, 396 + i * 24], [1484, y], [1526, y]]));
+    .forEach(([t, s], i) => node(1530, 258 + i * 120, 230, 84, C.store, t, s, { size: 18 }));
+  [300, 420, 540].forEach((y, i) => i === 1 ? arrow(1412, 420, 1526, 420) : route([[1412, 396 + i * 24], [1484, 396 + i * 24], [1484, y], [1526, y]]));
 
   plain({ text: '全量重建通常按天 · 增量更新按小时或更快', x: 70, y: 642, w: 520, color: C.caption, size: 14.5, align: 'left' });
 }

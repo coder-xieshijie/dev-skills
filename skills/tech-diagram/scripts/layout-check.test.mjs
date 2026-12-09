@@ -136,6 +136,17 @@ test('detour: a route much longer than the distance between its ends', () => {
   assert.deepEqual(wtypes({ frames: fill, lines: [seg(300, 200, 360, 200, 2), seg(360, 200, 360, 234, 2), seg(360, 234, 304, 234, 2)] }), []);
 });
 
+test('short-jog: warns on cramped < 24px interior orthogonal S-bends, not >= 24px steps or L-bends', () => {
+  const sBend = [seg(200, 300, 240, 300, 1), seg(240, 300, 240, 308, 1), seg(240, 308, 280, 308, 1)];
+  const w = warn({ frames: fill, lines: sBend });
+  assert.deepEqual(w.map((x) => x.type), ['short-jog']);
+  assert.match(w[0].message, /8px jog \(240,300\) → \(240,308\); align the attach points/);
+  // >= 24px interior jog is clean
+  assert.deepEqual(wtypes({ frames: fill, lines: [seg(200, 300, 240, 300, 2), seg(240, 300, 240, 330, 2), seg(240, 330, 280, 330, 2)] }), []);
+  // 2-segment L-bend has no interior jog
+  assert.deepEqual(wtypes({ frames: fill, lines: [seg(200, 300, 212, 300, 3), seg(212, 300, 212, 420, 3)] }), []);
+});
+
 test('small-text: sizes scaled to the display width', () => {
   const texts = [{ x: 100, y: 100, w: 60, h: 16, text: 'tiny', size: 13 }];
   assert.deepEqual(wtypes({ frames: fill, texts }), []);   // a 1000px canvas is shown at full size
