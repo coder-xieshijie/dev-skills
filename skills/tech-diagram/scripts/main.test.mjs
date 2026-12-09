@@ -5,11 +5,12 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HANDDRAWN_TEMPLATE, TEMPLATE, extractMain, injectMain, parseSize, run, setSize, setSkin } from './main.mjs';
+import { HANDDRAWN_TEMPLATE, HANDDRAWN_V2_TEMPLATE, TEMPLATE, extractMain, injectMain, parseSize, run, setSize, setSkin } from './main.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const template = readFileSync(TEMPLATE, 'utf8');
 const handdrawn = readFileSync(HANDDRAWN_TEMPLATE, 'utf8');
+const handdrawnV2 = readFileSync(HANDDRAWN_V2_TEMPLATE, 'utf8');
 const MAIN = `function main() {
   kind('flow');
   skin('light');
@@ -17,7 +18,7 @@ const MAIN = `function main() {
 }`;
 
 test('extract returns main() from both editorial and handdrawn templates, inject puts it back unchanged', () => {
-  for (const tpl of [template, handdrawn]) {
+  for (const tpl of [template, handdrawn, handdrawnV2]) {
     const main = extractMain(tpl);
     assert.match(main, /^function main\(\) \{\n  \/\/ Sources:/);
     assert.match(main, /\n\}\n$/);
@@ -64,6 +65,11 @@ test('CLI: new (editorial default, skin variants, handdrawn opt-in), extract, in
     assert.equal(run(['new', hd, '--size', '1400x700', '--style', 'handdrawn']), `${hd} (1400x700, handdrawn)`);
     assert.match(readFileSync(hd, 'utf8'), /roughjs@4\.6\.6/);
     assert.throws(() => run(['new', join(dir, 'bad.html'), '--size', '1200x600', '--style', 'handdrawn', '--skin', 'dark']), /--skin applies only/);
+
+    const hdv2 = join(dir, 'sketch-v2.html');
+    assert.equal(run(['new', hdv2, '--size', '1400x700', '--style', 'handdrawn-v2', '--skin', 'poster']), `${hdv2} (1400x700, handdrawn-v2, skin poster)`);
+    assert.match(readFileSync(hdv2, 'utf8'), /style: 'handdrawn-v2'/);
+    assert.match(readFileSync(hdv2, 'utf8'), /applyPalette\('poster'/);
 
     const poster = join(dir, 'poster.html');
     assert.equal(run(['new', poster, '--size', '1500x800', '--skin', 'poster']), `${poster} (1500x800, skin poster)`);

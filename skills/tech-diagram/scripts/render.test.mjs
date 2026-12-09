@@ -13,6 +13,7 @@ import { VENDORED, findChrome, loadFailure, render } from './render.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const template = readFileSync(join(here, '../assets/diagram.html'), 'utf8');
 const handdrawn = readFileSync(join(here, '../assets/diagram-handdrawn.html'), 'utf8');
+const handdrawnV2 = readFileSync(join(here, '../assets/diagram-handdrawn-v2.html'), 'utf8');
 const withMain = (tpl, main) =>
   tpl.slice(0, tpl.indexOf('function main() {')) + main + '\n' + tpl.slice(tpl.indexOf('main();\nwindow.__renderDone'));
 
@@ -82,8 +83,10 @@ const OFFLINE = ['--host-resolver-rules=MAP * ~NOTFOUND'];
 test('the vendored rough.js matches the integrity hash the handdrawn template names', () => {
   for (const [url, file] of Object.entries(VENDORED)) {
     const hash = 'sha384-' + createHash('sha384').update(readFileSync(file)).digest('base64');
-    assert.ok(handdrawn.includes(`src="${url}"`), `the handdrawn template no longer loads ${url}`);
-    assert.ok(handdrawn.includes(`integrity="${hash}"`), `${file} does not match the handdrawn template's integrity hash`);
+    for (const [name, tpl] of [['handdrawn', handdrawn], ['handdrawn-v2', handdrawnV2]]) {
+      assert.ok(tpl.includes(`src="${url}"`), `the ${name} template no longer loads ${url}`);
+      assert.ok(tpl.includes(`integrity="${hash}"`), `${file} does not match the ${name} template's integrity hash`);
+    }
   }
 });
 
@@ -174,6 +177,17 @@ test('both editorial and handdrawn templates render offline with the CDN unreach
     writeFileSync(join(dir, 'hd.html'), withMain(handdrawn, HANDDRAWN_HELPERS).replace('const W = 1560, H = 460;', 'const W = 1000, H = 460;'));
     const rh = await render(join(dir, 'hd.html'), { scale: 1, chromeArgs: OFFLINE });
     assert.deepEqual(rh.issues.filter((i) => i.type !== 'font'), []);
+
+    const v2Main = `function main() {
+      kind('flow');
+      header('SKETCH V2', 'Rounded rough paths with offset hachure shadow and <code>inline chips</code>');
+      const a = bnode(80, 190, 280, 150, C.coral, 'Control Plane', ['<code>session_env</code> CAS lease', '10m soft affinity'], { badge: 'FOCAL', index: '#1' });
+      const b = decision(640, 265, 'Offline 1406010441', { w: 240, h: 86, color: C.error });
+      link(a, b, { label: 'check', focal: true });
+    }`;
+    writeFileSync(join(dir, 'hdv2.html'), withMain(handdrawnV2, v2Main).replace('const W = 1560, H = 460;', 'const W = 900, H = 400;'));
+    const rv2 = await render(join(dir, 'hdv2.html'), { scale: 1, chromeArgs: OFFLINE });
+    assert.deepEqual(rv2.issues, []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

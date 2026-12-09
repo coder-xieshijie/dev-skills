@@ -118,9 +118,10 @@ export function checkLayout({ stage, style = 'handdrawn', boxes = [], frames = [
   }
 
   // Emoji and style-appropriate font discipline
+  const modernTypography = style === 'editorial' || style === 'handdrawn-v2';
   for (const t of texts) {
     if (EMOJI.test(t.text)) add('emoji', `"${short(t.text)}" contains an emoji`);
-    if (style === 'editorial') {
+    if (modernTypography) {
       const bad = (t.fonts || []).filter((f) => HANDWRITING.test(f));
       if (bad.length) add('font', `"${short(t.text)}" renders in ${bad.join(', ')}, a handwriting or script font`);
     } else {
@@ -129,8 +130,8 @@ export function checkLayout({ stage, style = 'handdrawn', boxes = [], frames = [
     }
   }
 
-  // Editorial diagrams forbid drop-shadows and box-shadows
-  if (style === 'editorial') {
+  // Editorial and handdrawn-v2 forbid CSS drop-shadows and box-shadows (handdrawn-v2 uses offset hachure instead)
+  if (modernTypography) {
     for (const sh of shadows) {
       add('shadow', `${sh.target} uses a shadow (${sh.detail}); editorial diagrams use flat borders without shadows`);
     }

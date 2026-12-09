@@ -5,7 +5,7 @@ description: Plans and draws editorial rounded-SVG technical and quantitative di
 
 # Tech Diagram
 
-Each figure is one self-contained HTML file drawn by `main()` on top of [`assets/diagram.html`](assets/diagram.html) — crisp inline SVG with concentric rounded geometry, warm-porcelain neutrals, and Sunset Coral as the default focal accent — rendered to a PNG and layout-checked by `scripts/render.mjs`. An opt-in rough.js sketchbook mode (`--style handdrawn`, [`references/handdrawn.md`](references/handdrawn.md)) is also available for hand-drawn figure sets.
+Each figure is one self-contained HTML file drawn by `main()` on top of [`assets/diagram.html`](assets/diagram.html) — crisp inline SVG with concentric rounded geometry, warm-porcelain neutrals, and Sunset Coral as the default focal accent — rendered to a PNG and layout-checked by `scripts/render.mjs`. Two opt-in rough.js hand-drawn modes — modern rounded technical-pen sketch (`--style handdrawn-v2`) and classic serif sketchbook (`--style handdrawn`, preserved) — are also available ([`references/handdrawn.md`](references/handdrawn.md)).
 
 ## Rules that hold throughout
 

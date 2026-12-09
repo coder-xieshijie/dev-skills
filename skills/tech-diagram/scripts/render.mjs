@@ -101,7 +101,7 @@ const COLLECT = `(() => {
     });
   }
 
-  const allowed = new Set(['B', 'BR', 'SPAN', 'DIV', 'I', 'SUB', 'SUP']);
+  const allowed = new Set(['B', 'BR', 'SPAN', 'DIV', 'I', 'SUB', 'SUP', 'CODE']);
   const tags = [];
   document.querySelectorAll('#labels > .label').forEach((el) => {
     el.querySelectorAll('*').forEach((c) => {
@@ -112,7 +112,7 @@ const COLLECT = `(() => {
   });
 
   const shadows = [];
-  if (style === 'editorial') {
+  if (style === 'editorial' || style === 'handdrawn-v2') {
     const scope = document.querySelector('.stage') || rootEl;
     scope.querySelectorAll('feDropShadow').forEach(() => shadows.push({ target: '<feDropShadow>', detail: 'SVG filter shadow' }));
     [scope, ...scope.querySelectorAll('*')].forEach((el) => {

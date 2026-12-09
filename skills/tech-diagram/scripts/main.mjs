@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Create a figure from the template, and move its main() in and out without hand-editing the HTML.
 //
-//   node main.mjs new <fig>.html --size WxH [--style editorial|handdrawn] [--skin light|dark|poster]
+//   node main.mjs new <fig>.html --size WxH [--style editorial|handdrawn|handdrawn-v2] [--skin light|dark|poster]
 //   node main.mjs extract <fig>.html
 //   node main.mjs inject <fig>.html <main.js | -> [--size WxH] [--skin light|dark|poster]
 //   node main.mjs inject <fig>.html --size WxH [--skin light|dark|poster]
@@ -17,8 +17,9 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 export const TEMPLATE = join(here, '../assets/diagram.html');
 export const HANDDRAWN_TEMPLATE = join(here, '../assets/diagram-handdrawn.html');
+export const HANDDRAWN_V2_TEMPLATE = join(here, '../assets/diagram-handdrawn-v2.html');
 
-const STYLES = new Set(['editorial', 'handdrawn']);
+const STYLES = new Set(['editorial', 'handdrawn', 'handdrawn-v2']);
 const SKINS = new Set(['light', 'dark', 'poster']);
 
 const MAIN_START = /^function main\(\) \{/m;
@@ -71,7 +72,7 @@ export function setSkin(html, skinName) {
 }
 
 const USAGE = `usage:
-  node main.mjs new <fig>.html --size WxH [--style editorial|handdrawn] [--skin light|dark|poster]
+  node main.mjs new <fig>.html --size WxH [--style editorial|handdrawn|handdrawn-v2] [--skin light|dark|poster]
   node main.mjs extract <fig>.html
   node main.mjs inject <fig>.html <main.js | -> [--size WxH] [--skin light|dark|poster]
   node main.mjs inject <fig>.html --size WxH [--skin light|dark|poster]`;
@@ -88,7 +89,7 @@ export function run(argv, { stdin = () => readFileSync(0, 'utf8') } = {}) {
   const size = sizeRaw ? parseSize(sizeRaw) : null;
   const style = takeOpt('--style');
   const skinName = takeOpt('--skin');
-  if (style && !STYLES.has(style)) throw new Error(`--style must be editorial or handdrawn, not "${style}"`);
+  if (style && !STYLES.has(style)) throw new Error(`--style must be editorial, handdrawn or handdrawn-v2, not "${style}"`);
   if (skinName && !SKINS.has(skinName)) throw new Error(`--skin must be light, dark or poster, not "${skinName}"`);
 
   const [cmd, fig, src, ...rest] = args;
@@ -97,12 +98,12 @@ export function run(argv, { stdin = () => readFileSync(0, 'utf8') } = {}) {
     if (!size || src) throw new Error(USAGE);
     if (existsSync(fig)) throw new Error(`${fig} already exists; edit it with extract and inject`);
     const chosen = style || 'editorial';
-    if (chosen === 'handdrawn' && skinName) throw new Error('--skin applies only to --style editorial');
-    const tplPath = chosen === 'handdrawn' ? HANDDRAWN_TEMPLATE : TEMPLATE;
+    if (chosen === 'handdrawn' && skinName) throw new Error('--skin applies only to --style editorial or handdrawn-v2');
+    const tplPath = chosen === 'handdrawn' ? HANDDRAWN_TEMPLATE : (chosen === 'handdrawn-v2' ? HANDDRAWN_V2_TEMPLATE : TEMPLATE);
     let html = setSize(readFileSync(tplPath, 'utf8'), size);
     if (skinName) html = setSkin(html, skinName);
     writeFileSync(fig, html);
-    const extras = [style === 'handdrawn' && 'handdrawn', skinName && `skin ${skinName}`].filter(Boolean);
+    const extras = [(style === 'handdrawn' || style === 'handdrawn-v2') && style, skinName && `skin ${skinName}`].filter(Boolean);
     return `${fig} (${size.w}x${size.h}${extras.length ? ', ' + extras.join(', ') : ''})`;
   }
   if (cmd === 'extract') {
