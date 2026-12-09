@@ -6,6 +6,12 @@ The version lives in [.claude-plugin/plugin.json](.claude-plugin/plugin.json), a
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-09
+
+### Changed
+
+- **tech-diagram**: the default template (`assets/diagram.html`, `--style editorial`) now draws crisp inline SVG with concentric rounded geometry (`rx=20` zones, `rx=14/16` cards, `rx=8` sub-blocks, full-capsule badges, double-ring Pill Gates and `R=12px` rounded orthogonal routes) on warm porcelain (`#faf8f7`) with Sunset Coral (`C.coral`) as the default focal accent, three coordinated companion accents (`C.azure`, `C.iris`, `C.glacier`), dedicated status roles (`C.error` Deep Plum, `C.warn` Amber), coordinate-invariant `--skin light|dark|poster` output skins, and `Anthropic Sans`-first typography (`fonts()` override). Reference coverage expands to 56 visual types across seven type guides (`references/types/*.md`) and `references/semantic-patterns.md`, incorporating the 54 diagram specifications from `cathrynlavery/diagram-design` (MIT, recorded in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Two deterministic `rough.js` hand-drawn modes remain available via `--style handdrawn-v2` (rounded technical-pen sketch with structured card internals) and `--style handdrawn` (classic serif sketchbook). `scripts/render.mjs` and `scripts/layout-check.mjs` collect inline SVG text extents and reject handwriting fonts and drop/box shadows in editorial mode.
+
 ## [0.22.0] - 2026-12-01
 
 ### Changed
