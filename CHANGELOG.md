@@ -6,6 +6,12 @@ The version lives in [.claude-plugin/plugin.json](.claude-plugin/plugin.json), a
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-09
+
+### Added
+
+- **tech-diagram**: `--style semantic` ([`assets/diagram-semantic.html`](skills/tech-diagram/assets/diagram-semantic.html), [`references/semantic-style.md`](skills/tech-diagram/references/semantic-style.md)), a deterministic clean rounded-vector SVG template on warm ivory (`#fdfdfa`) with the 9-role desaturated Morandi semantic palette (`C.user`, `C.im`, `C.agent`, `C.subagent`, `C.llm`, `C.tools`, `C.memory`, `C.external`, `C.error`), role-tinted dashed swimlanes, automatic `#1..#N` top-right node index badges, elongated chamfered hexagon alert/decision gates, bidirectional compact triangle arrows (`{ both: true }`) and `statusStrip()` header pills.
+
 ## [0.23.0] - 2026-12-09
 
 ### Changed
