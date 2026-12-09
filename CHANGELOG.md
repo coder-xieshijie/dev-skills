@@ -6,6 +6,12 @@ The version lives in [.claude-plugin/plugin.json](.claude-plugin/plugin.json), a
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-09
+
+### Fixed
+
+- **tech-diagram**: `link()` across all four templates (`editorial`, `semantic`, `handdrawn-v2`, `handdrawn`) projects a single-sided `fromAt` or `toAt` fraction straight onto an overlapping opposite edge and snaps `< 20px` near-aligned opposing attach points into one straight line instead of emitting a cramped micro-S-bend. `scripts/layout-check.mjs` adds a `short-jog` warning whenever an orthogonal connector retains an interior jog shorter than `24px`.
+
 ## [0.24.0] - 2026-12-09
 
 ### Added
