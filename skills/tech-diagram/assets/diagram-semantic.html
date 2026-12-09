@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<!--
+  Technical diagram template (clean semantic-role rounded SVG — --style semantic).
+  - Warm ivory paper (#FDFDFA) with crisp rounded vector SVG (zone rx=12 dashed swimlanes with 28% role-tinted
+    grounds, entity card rx=10 with 2px role-colored borders and desaturated Morandi pastel fills, elongated
+    chamfered hexagon status/alert gates, compact filled triangle arrowheads, and automatic #1..#N top-right
+    index badges). Zero rough.js jitter, zero drop shadows, zero emoji.
+  - 9 semantic role colors (C.user, C.im, C.agent, C.subagent, C.llm, C.tools, C.memory, C.external, C.error,
+    plus C.warn and editorial aliases) where each card's text uses its deep high-contrast role stroke (>= 4.7:1).
+  - Anthropic Sans primary sans-serif typography + monospace edge/index tokens; renders 100% offline via render.mjs.
+  - Copy with `node scripts/main.mjs new <fig>.html --size WxH --style semantic`, and edit only main() at the bottom.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --font-sans: 'Anthropic Sans', 'Anthropic Sans Text', 'Outfit', 'Geist', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
+    --font-serif: 'Instrument Serif', 'Anthropic Serif', Georgia, 'Times New Roman', 'STZhongsong', 'Songti SC', 'Noto Serif SC', serif;
+    --font-mono: 'Anthropic Mono Web', 'JetBrains Mono', 'Geist Mono', 'SF Mono', ui-monospace, Menlo, Monaco, Consolas, 'Liberation Mono', 'PingFang SC', 'Noto Sans CJK SC', monospace;
+  }
+  * { box-sizing: border-box; }
+  body, svg {
+    margin: 0;
+    background: #fdfdfa;
+    color: #1f1a1c;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  svg { background: transparent; }
+  .stage {
+    position: relative;
+    display: inline-block;
+    background: #fdfdfa;
+  }
+  .sheet {
+    position: relative;
+    overflow: hidden;
+    background: #fdfdfa;
+  }
+  svg#svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .label {
+    position: absolute;
+    pointer-events: none;
+    line-height: 1.28;
+  }
+  .serif { font-family: var(--font-serif); }
+  .ti {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .bd {
+    font-family: var(--font-sans);
+    font-weight: 400;
+  }
+  .mono {
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="sheet" id="sheet">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg">
+      <defs id="defs"></defs>
+      <g id="layer-bg"></g>
+      <g id="layer-frames"></g>
+      <g id="layer-lines"></g>
+      <g id="layer-shapes"></g>
+      <g id="layer-marks"></g>
+    </svg>
+    <div id="labels"></div>
+  </div>
+</div>
+<script>
+// ============================================================
+//  CANVAS SIZE — set W and H via main.mjs --size WxH.
+// ============================================================
+const W = 1560, H = 460;
+
+const NS = 'http://www.w3.org/2000/svg';
+const stage = document.getElementById('stage');
+const sheet = document.getElementById('sheet');
+const svg = document.getElementById('svg');
+const defs = document.getElementById('defs');
+const L = document.getElementById('labels');
+
+const LAYERS = {
+  bg: document.getElementById('layer-bg'),
+  frames: document.getElementById('layer-frames'),
+  lines: document.getElementById('layer-lines'),
+  shapes: document.getElementById('layer-shapes'),
+  marks: document.getElementById('layer-marks'),
+};
+
+sheet.style.width = W + 'px';
+sheet.style.height = H + 'px';
+stage.style.width = W + 'px';
+stage.style.height = H + 'px';
+svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+svg.setAttribute('width', W);
+svg.setAttribute('height', H);
+
+function svgEl(tag, attrs = {}, parent = LAYERS.shapes) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== undefined && v !== null) el.setAttribute(k, String(v));
+  }
+  if (parent) parent.appendChild(el);
+  return el;
+}
+
+function svgGroup(attrs = {}, parent = LAYERS.shapes) {
+  return svgEl('g', attrs, parent);
+}
+
+// Geometry recorded for scripts/render.mjs and scripts/layout-check.mjs.
+const G = window.__diagram = { style: 'semantic', kind: null, boxes: [], frames: [], lines: [] };
+const addLine = (x1, y1, x2, y2, kind, route) => G.lines.push({ x1, y1, x2, y2, kind, route });
+const recordBox = (x, y, w, h) => G.boxes.push({ x, y, w, h });
+let ROUTE = 0;
+let NODE_SEQ = 0;
+let AUTO_INDEX = true;
+
+function kind(k) { G.kind = k; }
+function autoIndex(on = true) { AUTO_INDEX = !!on; }
+
+function fonts(o = {}) {
+  const root = document.documentElement.style;
+  if (o.sans) root.setProperty('--font-sans', o.sans);
+  if (o.serif) root.setProperty('--font-serif', o.serif);
+  if (o.mono) root.setProperty('--font-mono', o.mono);
+}
+
+// ============================================================
+//  GEOMETRY TOKENS & 9-ROLE MORANDI SEMANTIC PALETTE
+//  Every role's stroke doubles as its text color (>= 4.7:1 on fill).
+// ============================================================
+const R = {
+  zone: 12,     // dashed swimlane container radius
+  card: 10,     // standard module card radius
+  sub: 7,       // nested inner block radius
+  bend: 6,      // crisp subtle corner rounding on orthogonal routes
+};
+
+const C = {
+  bg:       '#fdfdfa',
+  zoneBg:   'rgba(233, 231, 227, 0.28)',
+  surface:  '#ffffff',
+  border:   '#cfc8bc',
+  ink:      '#1f1a1c',
+  flow:     '#3a3530',
+  title:    '#1f1a1c',
+  subtitle: '#575049',
+  caption:  '#787067',
+  rule:     'rgba(58, 53, 48, 0.14)',
+
+  // 9 Semantic Roles (low-saturation pastel fills + deep matching strokes & text)
+  user:     { stroke: '#1f5582', fill: '#e3ebf2', text: '#1f5582', sub: '#1f5582', zone: 'rgba(227,235,242,0.30)' }, // steel blue   (clients, people, entry)
+  im:       { stroke: '#106668', fill: '#dde8e7', text: '#106668', sub: '#106668', zone: 'rgba(221,232,231,0.30)' }, // ink teal     (gateways, buses, channels)
+  agent:    { stroke: '#a04a1f', fill: '#f3e2cf', text: '#a04a1f', sub: '#a04a1f', zone: 'rgba(243,226,207,0.28)', focal: true }, // brick orange (protagonist, control plane)
+  subagent: { stroke: '#7d4f0a', fill: '#f4eacd', text: '#7d4f0a', sub: '#7d4f0a', zone: 'rgba(244,234,205,0.30)' }, // caramel      (workers, stateless brain)
+  llm:      { stroke: '#4a3f8c', fill: '#e6e2ef', text: '#4a3f8c', sub: '#4a3f8c', zone: 'rgba(230,226,239,0.30)' }, // indigo       (models, inference)
+  tools:    { stroke: '#2f6b3c', fill: '#dfead9', text: '#2f6b3c', sub: '#2f6b3c', zone: 'rgba(223,234,217,0.30)' }, // moss green   (compute, sandboxes, verifiers)
+  memory:   { stroke: '#6e554a', fill: '#ede2d5', text: '#6e554a', sub: '#6e554a', zone: 'rgba(237,226,213,0.30)' }, // chestnut     (databases, stores, ledgers)
+  external: { stroke: '#4f5359', fill: '#e9e7e3', text: '#4f5359', sub: '#4f5359', zone: 'rgba(233,231,227,0.30)' }, // graphite     (outside systems, muted baselines)
+  error:    { stroke: '#a52928', fill: '#f0d8d2', text: '#a52928', sub: '#a52928', zone: 'rgba(240,216,210,0.28)' }, // brick red    (alerts, offline/denied gates)
+  warn:     { stroke: '#8c5311', fill: '#f7ebd2', text: '#8c5311', sub: '#8c5311', zone: 'rgba(247,235,210,0.30)' }, // warm amber   (soft thresholds)
+};
+
+// Cross-style aliases so editorial scripts also run seamlessly on the semantic template
+C.accent  = C.agent;
+C.coral   = C.agent;
+C.azure   = C.user;
+C.iris    = C.llm;
+C.glacier = C.tools;
+C.store   = C.memory;
+C.neutral = C.im;
+C.input   = C.user;
+C.plum    = C.error;
+C.amber   = C.warn;
+
+const SERIES = [C.agent, C.user, C.llm, C.tools];
+const LABEL_BG = 'rgba(253, 253, 250, 0.94)';
+const RED = { stroke: C.error.stroke, strokeLineDash: [7, 5] };
+
+svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: C.bg }, LAYERS.bg);
+
+// Keep skin() no-op compatible if shared scripts call it
+function skin() {}
+
+// ============================================================
+//  ARROWS & ORTHOGONAL ROUTING (compact filled triangle arrowheads)
+// ============================================================
+function dashAttr(d) {
+  return Array.isArray(d) ? d.join(' ') : (typeof d === 'string' ? d : undefined);
+}
+
+// Filled compact triangle arrowhead matching the clean blueprint aesthetic
+function arrowHead(x1, y1, x2, y2, stroke, sw = 1.8) {
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const len = 8.5 + (sw - 1.8) * 1.2;
+  const spread = Math.PI / 6.4;
+  const p1x = x2 - len * Math.cos(a - spread), p1y = y2 - len * Math.sin(a - spread);
+  const p2x = x2 - len * Math.cos(a + spread), p2y = y2 - len * Math.sin(a + spread);
+  svgEl('path', {
+    d: `M${p1x.toFixed(1)} ${p1y.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)} L${p2x.toFixed(1)} ${p2y.toFixed(1)} Z`,
+    fill: stroke, stroke: 'none',
+  }, LAYERS.lines);
+}
+
+function arrow(x1, y1, x2, y2, o = {}) {
+  const stroke = o.stroke || C.flow;
+  const sw = o.strokeWidth || 1.8;
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const trimEnd = o.head === false ? 0 : 2.5;
+  const trimStart = o.both ? 2.5 : 0;
+  svgEl('line', {
+    x1: (x1 + Math.cos(a) * trimStart).toFixed(1),
+    y1: (y1 + Math.sin(a) * trimStart).toFixed(1),
+    x2: (x2 - Math.cos(a) * trimEnd).toFixed(1),
+    y2: (y2 - Math.sin(a) * trimEnd).toFixed(1),
+    stroke, 'stroke-width': sw, 'stroke-linecap': 'round',
+    'stroke-dasharray': dashAttr(o.strokeLineDash),
+  }, LAYERS.lines);
+  if (o.head !== false) arrowHead(x1, y1, x2, y2, stroke, sw);
+  if (o.both) arrowHead(x2, y2, x1, y1, stroke, sw);
+  addLine(x1, y1, x2, y2, 'arrow', ++ROUTE);
+}
+
+function roundedPolylineD(pts, radius = R.bend) {
+  if (pts.length < 2) return '';
+  if (pts.length === 2 || radius <= 0) {
+    return pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+  }
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const prev = pts[i - 1], curr = pts[i], next = pts[i + 1];
+    const v1x = curr[0] - prev[0], v1y = curr[1] - prev[1];
+    const v2x = next[0] - curr[0], v2y = next[1] - curr[1];
+    const len1 = Math.hypot(v1x, v1y), len2 = Math.hypot(v2x, v2y);
+    if (len1 < 1 || len2 < 1) {
+      d += ` L${curr[0].toFixed(1)} ${curr[1].toFixed(1)}`;
+      continue;
+    }
+    const r = Math.min(radius, len1 * 0.45, len2 * 0.45);
+    const sx = curr[0] - (v1x / len1) * r, sy = curr[1] - (v1y / len1) * r;
+    const ex = curr[0] + (v2x / len2) * r, ey = curr[1] + (v2y / len2) * r;
+    d += ` L${sx.toFixed(1)} ${sy.toFixed(1)} Q${curr[0].toFixed(1)} ${curr[1].toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  }
+  const last = pts[pts.length - 1];
+  d += ` L${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
+  return d;
+}
+
+function route(pts, o = {}) {
+  if (!pts || pts.length < 2) return;
+  const stroke = o.stroke || C.flow;
+  const sw = o.strokeWidth || 1.8;
+  const radius = o.radius ?? R.bend;
+  const id = ++ROUTE;
+  const n = pts.length;
+  const copy = pts.map((p) => [p[0], p[1]]);
+  if (o.head !== false) {
+    const a = Math.atan2(copy[n - 1][1] - copy[n - 2][1], copy[n - 1][0] - copy[n - 2][0]);
+    copy[n - 1] = [copy[n - 1][0] - Math.cos(a) * 2.5, copy[n - 1][1] - Math.sin(a) * 2.5];
+  }
+  if (o.both) {
+    const a0 = Math.atan2(copy[0][1] - copy[1][1], copy[0][0] - copy[1][0]);
+    copy[0] = [copy[0][0] - Math.cos(a0) * 2.5, copy[0][1] - Math.sin(a0) * 2.5];
+  }
+  svgEl('path', {
+    d: roundedPolylineD(copy, radius),
+    fill: 'none', stroke, 'stroke-width': sw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    'stroke-dasharray': dashAttr(o.strokeLineDash),
+  }, LAYERS.lines);
+  for (let i = 0; i < n - 1; i++) {
+    addLine(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 'arrow', id);
+  }
+  if (o.head !== false) arrowHead(pts[n - 2][0], pts[n - 2][1], pts[n - 1][0], pts[n - 1][1], stroke, sw);
+  if (o.both) arrowHead(pts[1][0], pts[1][1], pts[0][0], pts[0][1], stroke, sw);
+}
+
+// ============================================================
+//  SHAPES — semantic pastel rounded rectangles & elongated chamfered hexagons
+// ============================================================
+function shape(x, y, w, h, span = { x: [x, x + w], y: [y, y + h] }) {
+  const cl = (v, [lo, hi]) => Math.max(lo, Math.min(hi, v));
+  return {
+    x, y, w, h, cx: x + w / 2, cy: y + h / 2, span,
+    top: (t = 0.5) => [cl(x + w * t, span.x), y],
+    bottom: (t = 0.5) => [cl(x + w * t, span.x), y + h],
+    left: (t = 0.5) => [x, cl(y + h * t, span.y)],
+    right: (t = 0.5) => [x + w, cl(y + h * t, span.y)],
+  };
+}
+
+function resolveColor(color) {
+  if (!color) return C.im;
+  if (typeof color === 'string') return C[color] || { stroke: color, fill: C.surface, text: color, sub: color };
+  return color;
+}
+
+function box(x, y, w, h, color, override = {}) {
+  const c = resolveColor(color);
+  const rx = override.rx ?? R.card;
+  const sw = override.strokeWidth ?? 2.0;
+  svgEl('rect', {
+    x, y, width: w, height: h, rx,
+    fill: override.fill ?? c.fill ?? C.surface,
+    stroke: override.stroke ?? c.stroke ?? C.border,
+    'stroke-width': sw,
+    'stroke-dasharray': dashAttr(override.strokeLineDash),
+    'stroke-linecap': 'round',
+  }, override.layer || LAYERS.shapes);
+  if (override.record !== false) G.boxes.push({ x, y, w, h });
+  return shape(x, y, w, h);
+}
+
+function subbox(x, y, w, h, color, text, sub, o = {}) {
+  const c = resolveColor(color);
+  const s = box(x, y, w, h, c, Object.assign({ rx: o.rx ?? R.sub, strokeWidth: 1.5 }, o.box || {}));
+  if (text) {
+    const pad = o.pad ?? 8;
+    const d = lbl({ text, sub, x: x + pad, y, w: w - 2 * pad, color: c.text || c.stroke,
+                    subColor: c.sub || c.stroke, size: o.size || 15, subSize: o.subSize || 12.5, monoSub: o.monoSub ?? false });
+    d.style.top = y + (h - d.offsetHeight) / 2 + 'px';
+  }
+  return s;
+}
+
+function pill(x, y, w, h, color, text, o = {}) {
+  const c = resolveColor(color);
+  const solid = !!o.solid;
+  svgEl('rect', {
+    x, y, width: w, height: h, rx: h / 2,
+    fill: solid ? c.stroke : (o.fill ?? c.fill),
+    stroke: solid ? 'none' : (o.stroke ?? c.stroke),
+    'stroke-width': solid ? 0 : (o.strokeWidth ?? 1.6),
+  }, LAYERS.shapes);
+  if (o.record !== false) G.boxes.push({ x, y, w, h });
+  if (text) {
+    const tc = solid ? '#ffffff' : (c.text || c.stroke);
+    const d = plain({ text, x: x + 8, y, w: w - 16, color: tc, size: o.size || 14, weight: 700, mono: o.mono ?? false });
+    d.style.top = y + (h - d.offsetHeight) / 2 + 'px';
+  }
+  return shape(x, y, w, h);
+}
+
+// Elongated chamfered hexagon (characteristic alert/status gate of the semantic style)
+function hexagon(cx, cy, w, h, color, o = {}) {
+  const c = resolveColor(color);
+  const x = cx - w / 2, y = cy - h / 2;
+  const ear = Math.min(24, Math.round(h * 0.24), Math.round(w * 0.16));
+  const pts = [
+    [x + ear, y],
+    [x + w - ear, y],
+    [x + w, cy],
+    [x + w - ear, y + h],
+    [x + ear, y + h],
+    [x, cy],
+  ].map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
+  svgEl('polygon', {
+    points: pts,
+    fill: c.fill,
+    stroke: c.stroke,
+    'stroke-width': o.strokeWidth ?? 2.0,
+    'stroke-linejoin': 'round',
+  }, LAYERS.shapes);
+  G.boxes.push({ x, y, w, h });
+  return shape(x, y, w, h, { x: [x + ear, x + w - ear], y: [cy, cy] });
+}
+
+function pillGate(cx, cy, w, h, color, o = {}) {
+  return hexagon(cx, cy, w, h, color, o);
+}
+
+function stack(x, y, w, h, color, o = {}) {
+  const c = resolveColor(color);
+  const back = Object.assign({ record: false, strokeWidth: 1.5 }, o);
+  box(x + 16, y - 12, w, h, c, back);
+  box(x + 8, y - 6, w, h, c, back);
+  box(x, y, w, h, c, Object.assign({ record: false }, o));
+  G.boxes.push({ x, y: y - 12, w: w + 16, h: h + 12 });
+  return shape(x, y, w, h);
+}
+
+function channel(x, y, w, h, color) {
+  return box(x, y, w, h, color, { rx: Math.min(16, h / 2), strokeWidth: 1.8 });
+}
+
+function timeline(x1, y, x2, marks = []) {
+  svgEl('line', { x1, y1: y, x2, y2: y, stroke: C.flow, 'stroke-width': 1.6, 'stroke-dasharray': '6 6' }, LAYERS.lines);
+  addLine(x1, y, x2, y, 'timeline');
+  marks.forEach((m) => svgEl('line', { x1: m.x, y1: y - 6, x2: m.x, y2: y + 6, stroke: C.flow, 'stroke-width': 1.8 }, LAYERS.marks));
+}
+
+function sankeyRibbon(x0, y0, h0, x1, y1, h1, color, opacity = 0.28) {
+  const c = resolveColor(color);
+  const mx = (x0 + x1) / 2;
+  return svgEl('path', {
+    d: `M${x0} ${y0} C${mx} ${y0} ${mx} ${y1} ${x1} ${y1} L${x1} ${y1 + h1} C${mx} ${y1 + h1} ${mx} ${y0 + h0} ${x0} ${y0 + h0} Z`,
+    fill: c.stroke, 'fill-opacity': opacity, stroke: 'none',
+  }, LAYERS.lines);
+}
+
+// ============================================================
+//  TYPOGRAPHY, #1..#N INDEX BADGES & SWIMLANE FRAMES
+// ============================================================
+function lbl({ text, sub, x, y, w, color, subColor, size = 19, subSize = 14, align = 'center', monoSub = false }) {
+  const div = document.createElement('div');
+  div.className = 'label';
+  const tc = color || C.ink;
+  const sc = subColor || tc;
+  Object.assign(div.style, { left: x + 'px', top: y + 'px', width: w + 'px', textAlign: align, color: tc });
+  const subCls = monoSub ? 'mono' : 'bd';
+  div.innerHTML = `<div class="ti" style="font-size:${size}px">${text}</div>` +
+    (sub ? `<div class="${subCls}" style="font-size:${subSize}px;color:${sc};opacity:0.90;margin-top:4px">${sub}</div>` : '');
+  L.appendChild(div);
+  return div;
+}
+
+function plain({ text, x, y, w, cx, color, size = 15, weight = 400, bg = null, align = 'center', mono = false, serif = false, italic = false }) {
+  const div = document.createElement('div');
+  div.className = 'label ' + (serif ? 'serif' : mono ? 'mono' : 'bd');
+  Object.assign(div.style, {
+    left: (x ?? 0) + 'px', top: y + 'px', textAlign: align,
+    color: color || C.ink, fontSize: size + 'px', fontWeight: weight,
+    fontStyle: italic ? 'italic' : 'normal',
+  });
+  div.style.width = w === 'fit' ? 'max-content' : w + 'px';
+  if (bg) {
+    div.style.background = bg;
+    div.style.padding = '1.5px 7px';
+    div.style.borderRadius = '4px';
+    div.dataset.bg = '1';
+  }
+  div.innerHTML = text;
+  L.appendChild(div);
+  if (cx !== undefined) div.style.left = cx - div.offsetWidth / 2 + 'px';
+  return div;
+}
+
+const pair = (primary, secondary, size = 13) =>
+  secondary ? `${primary}<br><span style="font-size:${size}px;font-weight:400">${secondary}</span>` : primary;
+const pairInline = (primary, secondary, size = 14) =>
+  secondary ? `${primary}&emsp;<span style="font-size:${size}px;font-weight:400">${secondary}</span>` : primary;
+
+// Subtle top-right #1..#N sequence index badge (hallmark of the semantic style)
+function drawIndexBadge(x, y, w, c, o, rightInset = 10) {
+  const want = o.index !== undefined ? o.index : (AUTO_INDEX ? '#' + (++NODE_SEQ) : false);
+  if (!want) return 0;
+  const idxSize = o.indexSize || 13.5;
+  const el = plain({
+    text: String(want), x: 0, y: y + 7, w: 'fit',
+    color: c.stroke, size: idxSize, weight: 600, align: 'right', mono: true,
+  });
+  el.style.opacity = '0.58';
+  el.style.left = (x + w - rightInset - el.offsetWidth) + 'px';
+  return el.offsetHeight + 4;
+}
+
+function title(text, x = 56, y = 64, size = 32, o = {}) {
+  const d = plain({ text, x, y: y - Math.round(size * 0.88), w: 'fit', color: C.title, size, weight: 700, align: 'left' });
+  d.style.letterSpacing = '-0.02em';
+  return d.offsetWidth;
+}
+
+function subtitle(text, x = 56, y = 98, size = 16.5) {
+  const d = plain({ text, x, y: y - Math.round(size * 0.85), w: 'fit', color: C.subtitle, size, weight: 400, align: 'left' });
+  return d.offsetWidth;
+}
+
+function header(eyebrow, heading, o = {}) {
+  const x = o.x ?? 56, top = o.y ?? 26, ruleW = o.w ?? (W - x * 2);
+  let curY = top;
+  if (eyebrow) {
+    const c = resolveColor(o.color || C.agent);
+    const ebSize = o.eyebrowSize || 13.5;
+    const tag = plain({ text: eyebrow, x: x + 12, y: curY + 4, w: 'fit', color: c.stroke, size: ebSize, weight: 700, align: 'left', mono: true });
+    const pw = tag.offsetWidth + 24, ph = tag.offsetHeight + 8;
+    svgEl('rect', { x, y: curY, width: pw, height: ph, rx: ph / 2, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.4 }, LAYERS.shapes);
+    curY += ph + 10;
+  }
+  const hd = plain({ text: heading, x, y: curY, w: ruleW, color: C.title, size: o.size || 30, weight: 700, align: 'left' });
+  hd.style.letterSpacing = '-0.02em';
+  curY += hd.offsetHeight + 5;
+  if (o.subtitle) {
+    const sb = plain({ text: o.subtitle, x, y: curY, w: ruleW, color: C.subtitle, size: o.subSize || 16, align: 'left' });
+    curY += sb.offsetHeight + 8;
+  }
+  if (o.rule !== false) {
+    svgEl('line', { x1: x, y1: curY + 5, x2: x + ruleW, y2: curY + 5, stroke: C.rule, 'stroke-width': 1 }, LAYERS.frames);
+    curY += 18;
+  }
+  return curY;
+}
+
+function callout(x, y, w, text, o = {}) {
+  return plain({ text, x, y, w, color: o.color || C.subtitle, size: o.size || 15, align: o.align || 'left', italic: true });
+}
+
+// Top 4-column status strip pills (optional status cards above the swimlanes)
+function statusStrip(x, y, w, items, o = {}) {
+  const gap = o.gap ?? 16;
+  const h = o.h ?? 58;
+  const cw = (w - gap * (items.length - 1)) / items.length;
+  items.forEach((it, idx) => {
+    const c = resolveColor(it.color || C.external);
+    const ix = x + idx * (cw + gap);
+    svgEl('rect', {
+      x: ix, y, width: cw, height: h, rx: 10,
+      fill: it.active ? c.fill : '#ffffff',
+      stroke: it.active ? c.stroke : '#dfd8cc',
+      'stroke-width': 1.5,
+    }, LAYERS.shapes);
+    recordBox(ix, y, cw, h);
+    plain({ text: it.label, x: ix + 14, y: y + 9, w: cw - 64, color: C.caption, size: o.labelSize || 13.5, weight: 500, align: 'left' });
+    if (it.tag) {
+      const tg = plain({ text: it.tag, x: 0, y: y + 9, w: 'fit', color: c.stroke, size: o.labelSize || 13.5, weight: 700, align: 'right', mono: true });
+      tg.style.left = (ix + cw - 14 - tg.offsetWidth) + 'px';
+    }
+    plain({ text: it.value, x: ix + 14, y: y + 31, w: cw - 28, color: it.active ? c.stroke : C.ink, size: o.valueSize || 14.5, weight: 700, align: 'left', mono: true });
+  });
+  return y + h;
+}
+
+function node(x, y, w, h, color, text, sub, o = {}) {
+  const c = resolveColor(color);
+  const size = o.size || 19, subSize = o.subSize || 14, pad = o.pad ?? 14;
+  const s = box(x, y, w, h, c, o.box || {});
+  const badgeH = drawIndexBadge(x, y, w, c, o, 10);
+  const d = lbl({
+    text, sub, x: x + pad, y, w: w - 2 * pad,
+    color: c.text || c.stroke, subColor: c.sub || c.stroke,
+    size, subSize, align: o.align || 'center', monoSub: o.monoSub ?? false,
+  });
+  const minTop = badgeH ? y + badgeH + 2 : y + 6;
+  d.style.top = Math.max(minTop, y + (h - d.offsetHeight) / 2 + (badgeH ? 4 : 0)) + 'px';
+  return s;
+}
+
+function bnode(x, y, w, h, color, t, items = [], o = {}) {
+  const c = resolveColor(color);
+  const s = box(x, y, w, h, c, o.box || {});
+  btext(x, y, w, h, c, t, items, o);
+  return s;
+}
+
+function btext(x, y, w, h, color, t, items = [], o = {}) {
+  const c = resolveColor(color);
+  const size = o.size || 19, secSize = o.secSize || Math.round(size * 0.75);
+  const itemSize = o.itemSize || 14, itemSecSize = o.itemSecSize || 12.5, itemGap = o.itemGap || 5, pad = o.pad ?? 14;
+  const badgeH = drawIndexBadge(x, y, w, c, o, 10);
+  const tc = c.text || c.stroke;
+  const [tp, ts] = Array.isArray(t) ? t : [t, null];
+  let html = `<div class="ti" style="font-size:${size}px;color:${tc}">${tp}</div>`;
+  if (ts) html += `<div class="bd" style="font-size:${secSize}px;color:${tc};opacity:0.92;margin-top:2px">${ts}</div>`;
+  let pending = 0, first = true;
+  items.forEach((it) => {
+    if (it === 'gap') { pending += 9; return; }
+    const [p, s] = Array.isArray(it) ? it : [it, null];
+    const cls = o.monoItems ? 'mono' : 'bd';
+    html += `<div style="margin-top:${(first ? 7 : itemGap) + pending}px;color:${tc};opacity:0.90">` +
+            `<div class="${cls}" style="font-size:${itemSize}px">${p}</div>` +
+            (s ? `<div style="font-size:${itemSecSize}px;opacity:0.88">${s}</div>` : '') + `</div>`;
+    first = false; pending = 0;
+  });
+  const d = plain({ text: html, x: x + pad, y, w: w - 2 * pad, color: tc, size: itemSize, align: o.align || 'center' });
+  const minTop = badgeH ? y + badgeH + 2 : y + 6;
+  d.style.top = Math.max(minTop, y + (h - d.offsetHeight) / 2 + (badgeH ? 4 : 0)) + 'px';
+}
+
+// Dashed swimlane frame (rx=12) with 28% role-tinted ground and clean inner top-left title
+function frame(x, y, w, h, color, label, o = {}) {
+  const c = resolveColor(color);
+  const fill = o.fill ?? c.zone ?? C.zoneBg;
+  const stroke = o.stroke ?? c.stroke;
+  svgEl('rect', {
+    x, y, width: w, height: h, rx: o.rx ?? R.zone,
+    fill, stroke, 'stroke-width': 1.6, 'stroke-dasharray': '7 5', 'stroke-linecap': 'round',
+  }, LAYERS.frames);
+  G.frames.push({ x, y, w, h });
+  [[x, y, x + w, y], [x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y]]
+    .forEach(([a, b, cc, dd]) => addLine(a, b, cc, dd, 'frame'));
+  if (label) {
+    const inside = (o.titlePos ?? 'inside') === 'inside';
+    const d = plain({
+      text: label,
+      x: x + (o.labelX ?? 16),
+      y: inside ? y + 11 : y - 12,
+      w: 'fit',
+      color: stroke,
+      size: o.size || 15.5,
+      weight: 700,
+      bg: inside ? null : LABEL_BG,
+      align: 'left',
+      mono: o.mono ?? false,
+    });
+    d.dataset.frame = '1';
+  }
+}
+
+// ============================================================
+//  SEQUENCE DIAGRAMS
+// ============================================================
+function lifeline(x, top, bottom, color, text, sub, o = {}) {
+  const c = resolveColor(color);
+  const w = o.w || 186, h = o.h || 66;
+  const s = node(x - w / 2, top, w, h, c, text, sub, { size: o.size || 18, subSize: o.subSize || 13, index: o.index, box: o.box });
+  svgEl('line', {
+    x1: x, y1: top + h, x2: x, y2: bottom,
+    stroke: c.stroke, 'stroke-opacity': '0.55', 'stroke-width': 1.5, 'stroke-dasharray': '6 5',
+  }, LAYERS.frames);
+  addLine(x, top + h, x, bottom, 'lifeline');
+  return s;
+}
+
+function activation(x, y1, y2, color) {
+  const c = resolveColor(color || C.agent);
+  svgEl('rect', { x: x - 5, y: y1, width: 10, height: Math.max(12, y2 - y1), rx: 4, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.5 }, LAYERS.shapes);
+}
+
+function msg(x1, x2, y, text, o = {}) {
+  const isErr = !!o.error;
+  const stroke = isErr ? C.error.stroke : C.flow;
+  const tc = isErr ? C.error.stroke : '#4b4640';
+  const style = isErr ? RED : o.reply ? { stroke, strokeLineDash: [6, 4] } : { stroke };
+  const size = o.size || 14;
+  if (x1 === x2) {
+    route([[x1 + 4, y], [x1 + 56, y], [x1 + 56, y + 34], [x1 + 6, y + 34]], Object.assign({ radius: 6 }, style));
+    plain({ text, x: x1 + 68, y: y + 7, w: 'fit', color: tc, size, align: 'left', bg: LABEL_BG, mono: o.mono ?? true });
+    return;
+  }
+  const dir = Math.sign(x2 - x1);
+  arrow(x1 + dir * 6, y, x2 - dir * 6, y, style);
+  const d = plain({ text, cx: (x1 + x2) / 2, y: 0, w: 'fit', color: tc, size, weight: isErr ? 600 : 500, bg: LABEL_BG, mono: o.mono ?? true });
+  d.style.top = y - d.offsetHeight - 5 + 'px';
+}
+
+function fragment(x1, x2, y1, y2, operator, guard, o = {}) {
+  const c = resolveColor(o.color || C.external);
+  svgEl('rect', { x: x1, y: y1, width: x2 - x1, height: y2 - y1, rx: 10, fill: c.zone || C.zoneBg, stroke: c.stroke, 'stroke-width': 1.4, 'stroke-dasharray': '6 5' }, LAYERS.frames);
+  G.frames.push({ x: x1, y: y1, w: x2 - x1, h: y2 - y1 });
+  [[x1, y1, x2, y1], [x2, y1, x2, y2], [x2, y2, x1, y2], [x1, y2, x1, y1]].forEach(([a, b, cc, dd]) => addLine(a, b, cc, dd, 'frame'));
+  const tag = plain({ text: operator.toUpperCase(), x: x1 + 18, y: y1 + 9, w: 'fit', color: c.stroke, size: 12, weight: 700, align: 'left', mono: true });
+  const tw = tag.offsetWidth + 18, th = tag.offsetHeight + 6;
+  svgEl('rect', { x: x1 + 9, y: y1 + 6, width: tw, height: th, rx: 5, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.4 }, LAYERS.shapes);
+  G.boxes.push({ x: x1 + 9, y: y1 + 6, w: tw, h: th });
+  if (guard) plain({ text: `[${guard}]`, x: x1 + tw + 18, y: y1 + 8, w: 'fit', color: C.subtitle, size: 13.5, align: 'left', bg: LABEL_BG, mono: true });
+  if (o.else) {
+    svgEl('line', { x1, y1: o.else.y, x2, y2: o.else.y, stroke: c.stroke, 'stroke-width': 1.3, 'stroke-dasharray': '5 4' }, LAYERS.frames);
+    addLine(x1, o.else.y, x2, o.else.y, 'frame');
+    if (o.else.guard) plain({ text: `[${o.else.guard}]`, x: x1 + 14, y: o.else.y + 6, w: 'fit', color: C.subtitle, size: 13.5, align: 'left', bg: LABEL_BG, mono: true });
+  }
+}
+
+// ============================================================
+//  LAYOUT, LINKS, HEXAGON DECISIONS, NOTES & LEGEND
+// ============================================================
+function grid(x, y, cols, rows, cellW, cellH, gapX = 0, gapY = 0) {
+  return (col, row, colSpan = 1, rowSpan = 1) => ({
+    x: x + col * (cellW + gapX), y: y + row * (cellH + gapY),
+    w: colSpan * cellW + (colSpan - 1) * gapX, h: rowSpan * cellH + (rowSpan - 1) * gapY,
+  });
+}
+
+function link(a, b, o = {}) {
+  const opposite = { right: 'left', left: 'right', top: 'bottom', bottom: 'top' };
+  const out = { right: [1, 0], left: [-1, 0], bottom: [0, 1], top: [0, -1] };
+  const horiz = (side) => side === 'left' || side === 'right';
+  let from = o.from, to = o.to, fromAt = o.fromAt, toAt = o.toAt;
+  if (!from) {
+    const gaps = { right: b.x - (a.x + a.w), left: a.x - (b.x + b.w), bottom: b.y - (a.y + a.h), top: a.y - (b.y + b.h) };
+    from = Object.keys(gaps).reduce((m, k) => (gaps[k] > gaps[m] ? k : m), 'right');
+  }
+  if (!to) to = opposite[from];
+  if (to === opposite[from] && fromAt === undefined && toAt === undefined) {
+    const [sa, sb] = horiz(from) ? [a.span.y, b.span.y] : [a.span.x, b.span.x];
+    const lo = Math.max(sa[0], sb[0]), hi = Math.min(sa[1], sb[1]);
+    if (hi - lo > 8 || (hi >= lo && (sa[0] === sa[1] || sb[0] === sb[1]))) {
+      const m = (lo + hi) / 2;
+      [fromAt, toAt] = horiz(from) ? [(m - a.y) / a.h, (m - b.y) / b.h] : [(m - a.x) / a.w, (m - b.x) / b.w];
+    }
+  }
+  const p0 = a[from](fromAt ?? 0.5), q = b[to](toAt ?? 0.5);
+  const p1 = [q[0] + out[to][0] * 3, q[1] + out[to][1] * 3];
+  let pts;
+  if (horiz(from) === horiz(to)) {
+    const i = horiz(from) ? 0 : 1;
+    let m = o.mid;
+    if (m === undefined) {
+      m = to === opposite[from] ? (p0[i] + p1[i]) / 2
+        : out[from][i] > 0 ? Math.max(p0[i], q[i]) + 40 : Math.min(p0[i], q[i]) - 40;
+    }
+    if (to === opposite[from] && Math.abs(p0[1 - i] - p1[1 - i]) < 1) pts = [p0, p1];
+    else pts = i === 0 ? [p0, [m, p0[1]], [m, p1[1]], p1] : [p0, [p0[0], m], [p1[0], m], p1];
+  } else {
+    pts = horiz(from) ? [p0, [p1[0], p0[1]], p1] : [p0, [p0[0], p1[1]], p1];
+  }
+  const style = Object.assign({}, o.focal ? { stroke: C.agent.stroke, strokeWidth: 2.1 } : {}, o.both ? { both: true } : {}, o.style || {});
+  route(pts, style);
+  if (o.label) {
+    let k = 0, best = -1;
+    for (let j = 0; j < pts.length - 1; j++) {
+      const l = Math.abs(pts[j + 1][0] - pts[j][0]) + Math.abs(pts[j + 1][1] - pts[j][1]);
+      if (l > best) { best = l; k = j; }
+    }
+    const [[x1, y1], [x2, y2]] = [pts[k], pts[k + 1]];
+    const color = o.focal ? C.agent.stroke : (style.stroke === C.error.stroke ? C.error.stroke : '#4b4640');
+    const f = o.labelAt ?? 0.5;
+    if (y1 === y2) {
+      const d = plain({ text: o.label, cx: x1 + (x2 - x1) * f, y: 0, w: 'fit', color, size: o.size || 14, weight: 500, bg: LABEL_BG, mono: o.mono ?? true });
+      d.style.top = (o.labelSide === 'below' ? y1 + 5 : y1 - d.offsetHeight - 5) + 'px';
+    } else {
+      const d = plain({ text: o.label, x: x1 + 10, y: 0, w: 'fit', color, size: o.size || 14, weight: 500, bg: LABEL_BG, align: 'left', mono: o.mono ?? true });
+      d.style.top = y1 + (y2 - y1) * f - d.offsetHeight / 2 + 'px';
+      if (o.labelSide === 'left') { d.style.left = x1 - 10 - d.offsetWidth + 'px'; d.style.textAlign = 'right'; }
+    }
+  }
+  return pts;
+}
+
+function scaleBar(x, y, w, h, segments, o = {}) {
+  const max = o.max ?? segments.reduce((n, sg) => n + sg.value, 0), unit = o.unit ?? '', size = o.size || 14;
+  svgEl('rect', { x, y, width: w, height: h, rx: 10, fill: '#f3f0e8', stroke: C.border, 'stroke-width': 1.4 }, LAYERS.frames);
+  const pad = 4, innerW = w - pad * 2, innerH = h - pad * 2;
+  const sx = (v) => x + pad + (innerW * v) / max;
+  let v = 0;
+  segments.forEach((sg) => {
+    const c = resolveColor(sg.color);
+    const x1 = sx(v) + 1.5, x2 = sx(v + sg.value) - 1.5;
+    const sw = Math.max(4, x2 - x1);
+    box(x1, y + pad, sw, innerH, c, { rx: 7, strokeWidth: 1.5 });
+    if (sg.label) {
+      const d = plain({ text: sg.label, cx: (x1 + x2) / 2, y: 0, w: 'fit', color: c.stroke, size, weight: 700 });
+      d.style.top = (d.offsetWidth <= sw - 14 ? y + (h - d.offsetHeight) / 2 : y + h + 8) + 'px';
+    }
+    v += sg.value;
+  });
+  if (v < max && o.rest) {
+    const d = plain({ text: o.rest, cx: (sx(v) + sx(max)) / 2, y: 0, w: 'fit', color: C.subtitle, size: size - 1, mono: true });
+    d.style.top = y + (h - d.offsetHeight) / 2 + 'px';
+  }
+  (o.marks || []).forEach((mk) => {
+    const c = resolveColor(mk.color || C.agent);
+    const mx = sx(mk.at);
+    svgEl('line', { x1: mx, y1: y - 14, x2: mx, y2: y + h + 6, stroke: c.stroke, 'stroke-width': 2, 'stroke-dasharray': '5 4' }, LAYERS.marks);
+    addLine(mx, y - 14, mx, y + h + 6, 'mark');
+    const d = plain({ text: mk.label ?? `${mk.at}${unit}`, cx: mx, y: 0, w: 'fit', color: c.stroke, size: size - 1, weight: 700, mono: true });
+    d.style.top = y - 18 - d.offsetHeight + 'px';
+  });
+  return sx;
+}
+
+// Decision / Alert Gate — chamfered elongated hexagon with optional #1..#N badge
+function decision(cx, cy, text, o = {}) {
+  const w = o.w || 226, h = o.h || 92, c = resolveColor(o.color || C.error);
+  const s = hexagon(cx, cy, w, h, c, o);
+  const ear = Math.min(24, Math.round(h * 0.24), Math.round(w * 0.16));
+  const badgeH = drawIndexBadge(cx - w / 2, cy - h / 2, w, c, o, ear + 4);
+  const d = plain({ text, x: cx - w * 0.36, y: 0, w: w * 0.72, color: c.stroke, size: o.size || 15.5, weight: 700 });
+  const minTop = badgeH ? (cy - h / 2 + badgeH) : (cy - h / 2 + 6);
+  d.style.top = Math.max(minTop, cy - d.offsetHeight / 2 + (badgeH ? 4 : 0)) + 'px';
+  return s;
+}
+
+function branch(d, target, answer, o = {}) {
+  return link(d, target, Object.assign({ label: answer }, o, o.degraded ? { style: RED } : {}));
+}
+
+function notes(x, y, w, heading, items, cols = 4, gap = 32) {
+  svgEl('line', { x1: x, y1: y, x2: x + w, y2: y, stroke: C.rule, 'stroke-width': 1 }, LAYERS.frames);
+  const hd = plain({ text: heading, x, y: y + 14, w: 'fit', color: C.title, size: 17, weight: 700, align: 'left' });
+  const colW = (w - gap * (cols - 1)) / cols;
+  let rowY = y + 14 + hd.offsetHeight + 14;
+  for (let r = 0; r < items.length; r += cols) {
+    let rowH = 0;
+    items.slice(r, r + cols).forEach((it, i) => {
+      const d = plain({
+        x: x + i * (colW + gap), y: rowY, w: colW, size: 14.5, align: 'left',
+        text: `<div class="ti" style="font-size:16px;color:${C.title}">${it.title}</div>` +
+              `<div style="margin-top:5px;line-height:1.45;color:${C.subtitle}">${it.body}</div>`,
+      });
+      rowH = Math.max(rowH, d.offsetHeight);
+    });
+    rowY += rowH + 22;
+  }
+  return rowY;
+}
+
+function legend(x, y, items, cols = 4, colW = 260, heading = 'LEGEND') {
+  plain({ text: heading, x, y: y - 28, w: 'fit', color: C.subtitle, size: 13.5, weight: 700, align: 'left', mono: true });
+  items.forEach((it, i) => {
+    const c = resolveColor(it.c);
+    const ix = x + (i % cols) * colW, iy = y + Math.floor(i / cols) * 52;
+    svgEl('rect', { x: ix, y: iy, width: 28, height: 20, rx: 6, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.8 }, LAYERS.shapes);
+    plain({ text: it.n, x: ix + 38, y: iy - 1, w: colW - 48, color: c.stroke, size: 15, weight: 700, align: 'left' });
+    if (it.z) plain({ text: it.z, x: ix + 38, y: iy + 20, w: colW - 48, color: C.caption, size: 13.5, align: 'left', mono: true });
+  });
+}
+
+// ============================================================
+//  MAIN — replace with your diagram
+// ============================================================
+function main() {
+  // Sources: <file:line, doc section, or the user's words>
+  kind('flow');
+
+  frame(60, 40, 1440, 380, C.agent, '① Order placement pipeline');
+
+  const client = node(110, 176, 240, 118, C.user, 'Client', 'HTTPS · JSON');
+  const order = node(590, 158, 360, 154, C.agent, 'Order service', 'validates · prices · persists', { size: 22 });
+  const db = node(1190, 176, 250, 118, C.memory, 'Orders DB', 'PostgreSQL');
+
+  link(client, order, { label: 'POST /orders', both: true });
+  link(order, db, { label: 'INSERT order' });
+}
+
+main();
+window.__renderDone = true;
+</script>
+</body>
+</html>

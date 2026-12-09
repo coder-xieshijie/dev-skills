@@ -118,7 +118,7 @@ export function checkLayout({ stage, style = 'handdrawn', boxes = [], frames = [
   }
 
   // Emoji and style-appropriate font discipline
-  const modernTypography = style === 'editorial' || style === 'handdrawn-v2';
+  const modernTypography = style === 'editorial' || style === 'semantic' || style === 'handdrawn-v2';
   for (const t of texts) {
     if (EMOJI.test(t.text)) add('emoji', `"${short(t.text)}" contains an emoji`);
     if (modernTypography) {

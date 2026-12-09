@@ -100,7 +100,7 @@ done
 | [review-rules](skills/review-rules/SKILL.md) | 代码与设计评审、复核问题、判断修复方案时用的准则：复用、必要改造、复杂度、扩展性、责任边界 |
 | [explain-as-fool](skills/explain-as-fool/SKILL.md) | 面向对话题一无所知的人做解释；其他 Skill 复用它的写作要求 |
 | [agent-prompt-rules](skills/agent-prompt-rules/SKILL.md) | 写和审查给 agent 的 prompt、多 agent pipeline、SKILL.md 与 AGENTS.md 这类指令文件的规则，每条都链接到 Anthropic、OpenAI 原文 |
-| [tech-diagram](skills/tech-diagram/SKILL.md) | 先规划一份文档需要哪些图，再按给定的材料绘制圆角社论风内联 SVG 技术与定量图（覆盖架构、架构变更对比、流程、时序、状态机、数据模型、协议位图、Wardley 地图、桑基、轴测爆炸图与统计图表等 56 种视觉图型，并保留 rough.js 手绘可选模式），产出 HTML 源文件与经脚本检查布局的 PNG，并与正文逐项对照 |
+| [tech-diagram](skills/tech-diagram/SKILL.md) | 先规划一份文档需要哪些图，再按给定的材料绘制圆角社论风内联 SVG 技术与定量图（覆盖架构、架构变更对比、流程、时序、状态机、数据模型、协议位图、Wardley 地图、桑基、轴测爆炸图与统计图表等 56 种视觉图型，并内置 9 角色莫兰迪语义圆角 SVG 与两套 rough.js 手绘可选模式），产出 HTML 源文件与经脚本检查布局的 PNG，并与正文逐项对照 |
 
 开发流程用到 repo-readiness、core-grill、core-spec、deliver、review-rules 和 explain-as-fool；其余可以单独使用。
 

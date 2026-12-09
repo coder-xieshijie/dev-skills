@@ -12,6 +12,7 @@ import { VENDORED, findChrome, loadFailure, render } from './render.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const template = readFileSync(join(here, '../assets/diagram.html'), 'utf8');
+const semantic = readFileSync(join(here, '../assets/diagram-semantic.html'), 'utf8');
 const handdrawn = readFileSync(join(here, '../assets/diagram-handdrawn.html'), 'utf8');
 const handdrawnV2 = readFileSync(join(here, '../assets/diagram-handdrawn-v2.html'), 'utf8');
 const withMain = (tpl, main) =>
@@ -188,6 +189,19 @@ test('both editorial and handdrawn templates render offline with the CDN unreach
     writeFileSync(join(dir, 'hdv2.html'), withMain(handdrawnV2, v2Main).replace('const W = 1560, H = 460;', 'const W = 900, H = 400;'));
     const rv2 = await render(join(dir, 'hdv2.html'), { scale: 1, chromeArgs: OFFLINE });
     assert.deepEqual(rv2.issues, []);
+
+    const semMain = `function main() {
+      kind('architecture');
+      frame(40, 40, 820, 320, C.agent, '① Semantic blueprint zone');
+      const a = bnode(70, 110, 250, 160, C.user, 'Client UI', ['100% shared code', 'Web · Desktop']);
+      const b = decision(650, 190, 'Offline 1406010441', { w: 240, h: 96, color: C.error });
+      link(a, b, { label: 'HTTPS / SSE', both: true });
+    }`;
+    writeFileSync(join(dir, 'sem.html'), withMain(semantic, semMain).replace('const W = 1560, H = 460;', 'const W = 900, H = 400;'));
+    const rsem = await render(join(dir, 'sem.html'), { scale: 1, chromeArgs: OFFLINE });
+    assert.deepEqual(rsem.issues, []);
+    assert.ok(rsem.labels.some((l) => l.text === '#1'), 'expected auto #1 badge');
+    assert.ok(rsem.labels.some((l) => l.text === '#2'), 'expected auto #2 badge');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

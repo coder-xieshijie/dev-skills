@@ -5,7 +5,7 @@ description: Plans and draws editorial rounded-SVG technical and quantitative di
 
 # Tech Diagram
 
-Each figure is one self-contained HTML file drawn by `main()` on top of [`assets/diagram.html`](assets/diagram.html) — crisp inline SVG with concentric rounded geometry, warm-porcelain neutrals, and Sunset Coral as the default focal accent — rendered to a PNG and layout-checked by `scripts/render.mjs`. Two opt-in rough.js hand-drawn modes — modern rounded technical-pen sketch (`--style handdrawn-v2`) and classic serif sketchbook (`--style handdrawn`, preserved) — are also available ([`references/handdrawn.md`](references/handdrawn.md)).
+Each figure is one self-contained HTML file drawn by `main()` on top of [`assets/diagram.html`](assets/diagram.html) — crisp inline SVG with concentric rounded geometry, warm-porcelain neutrals, and Sunset Coral as the default focal accent — rendered to a PNG and layout-checked by `scripts/render.mjs`. Three additional deterministic styles are available via `--style`: clean 9-role Morandi semantic rounded SVG (`--style semantic`, [`references/semantic-style.md`](references/semantic-style.md)), modern rounded technical-pen sketch (`--style handdrawn-v2`), and classic serif sketchbook (`--style handdrawn`, [`references/handdrawn.md`](references/handdrawn.md)).
 
 ## Rules that hold throughout
 
@@ -27,7 +27,7 @@ Explicit user instructions (a custom brand palette, a requested canvas size, `--
 
    ```bash
    dir=$(mktemp -d)
-   node <this-skill>/scripts/main.mjs new <figure>.html --size WxH              # add --skin poster|dark or --style handdrawn when needed
+   node <this-skill>/scripts/main.mjs new <figure>.html --size WxH              # add --skin poster|dark or --style semantic|handdrawn-v2|handdrawn
    node <this-skill>/scripts/main.mjs extract <figure>.html > "$dir/main.js"
    # write main(): // Sources, // Accent choice, kind(...), header(...), frames, nodes/charts, links, notes/legend
    node <this-skill>/scripts/main.mjs inject <figure>.html "$dir/main.js"       # add --size WxH or --skin ... to adjust

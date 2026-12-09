@@ -112,7 +112,7 @@ const COLLECT = `(() => {
   });
 
   const shadows = [];
-  if (style === 'editorial' || style === 'handdrawn-v2') {
+  if (style === 'editorial' || style === 'semantic' || style === 'handdrawn-v2') {
     const scope = document.querySelector('.stage') || rootEl;
     scope.querySelectorAll('feDropShadow').forEach(() => shadows.push({ target: '<feDropShadow>', detail: 'SVG filter shadow' }));
     [scope, ...scope.querySelectorAll('*')].forEach((el) => {
