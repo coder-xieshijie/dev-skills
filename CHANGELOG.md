@@ -6,6 +6,12 @@ The version lives in [.claude-plugin/plugin.json](.claude-plugin/plugin.json), a
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-09
+
+### Changed
+
+- **tech-diagram**: `handdrawn-v2` ([`assets/diagram-handdrawn-v2.html`](skills/tech-diagram/assets/diagram-handdrawn-v2.html)) is now the default diagram style when running `scripts/main.mjs new <fig>.html --size WxH` (rounded `rough.js` technical-pen geometry on warm-porcelain dotted paper, offset hachure protagonist shadows, structured card internals and Sunset Coral focal palette), and includes a transparent inline `<svg>` overlay (`svgEl()`, `svgGroup()`, `LAYERS`, `defs`) for custom chart primitives across all 56 visual types. Crisp rounded inline SVG remains available via `--style editorial` ([`assets/diagram.html`](skills/tech-diagram/assets/diagram.html)), alongside `--style semantic` and `--style handdrawn`.
+
 ## [0.24.1] - 2026-12-09
 
 ### Fixed
