@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Create a figure from the template, and move its main() in and out without hand-editing the HTML.
 //
-//   node main.mjs new <fig>.html --size WxH [--style editorial|semantic|handdrawn-v2|handdrawn] [--skin light|dark|poster]
+//   node main.mjs new <fig>.html --size WxH [--style handdrawn-v2|editorial|semantic|handdrawn] [--skin light|dark|poster]
 //   node main.mjs extract <fig>.html
 //   node main.mjs inject <fig>.html <main.js | -> [--size WxH] [--skin light|dark|poster]
 //   node main.mjs inject <fig>.html --size WxH [--skin light|dark|poster]
 //
-// Default style is "editorial" (rounded inline-SVG design system); pass --style handdrawn for the rough.js
-// serif sketchbook template. Default skin is "light" (clean porcelain document ground); "dark" and "poster"
-// (24px gradient mat framing a 22px rounded white card) are opt-in variants for the editorial style.
+// Default style is "handdrawn-v2" (rounded rough.js technical-pen sketch); pass --style editorial for crisp rounded
+// inline SVG, --style semantic for 9-role Morandi vector SVG, or --style handdrawn for the classic serif sketchbook.
+// Default skin is "light"; "dark" and "poster" (24px gradient mat framing a 22px rounded white card) apply to
+// handdrawn-v2 and editorial figures.
 
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -62,7 +63,7 @@ export function setSize(html, { w, h }) {
 
 export function setSkin(html, skinName) {
   if (!SKINS.has(skinName)) throw new Error(`--skin must be light, dark or poster, not "${skinName}"`);
-  if (!SKIN_INIT.test(html)) throw new Error('--skin applies only to editorial figures, not handdrawn figures');
+  if (!SKIN_INIT.test(html)) throw new Error('--skin applies only to handdrawn-v2 or editorial figures');
   let out = html.replace(SKIN_INIT, `applyPalette('${skinName}'`);
   const { start, end } = bounds(out);
   const body = out.slice(start, end);
@@ -73,7 +74,7 @@ export function setSkin(html, skinName) {
 }
 
 const USAGE = `usage:
-  node main.mjs new <fig>.html --size WxH [--style editorial|semantic|handdrawn-v2|handdrawn] [--skin light|dark|poster]
+  node main.mjs new <fig>.html --size WxH [--style handdrawn-v2|editorial|semantic|handdrawn] [--skin light|dark|poster]
   node main.mjs extract <fig>.html
   node main.mjs inject <fig>.html <main.js | -> [--size WxH] [--skin light|dark|poster]
   node main.mjs inject <fig>.html --size WxH [--skin light|dark|poster]`;
@@ -98,13 +99,13 @@ export function run(argv, { stdin = () => readFileSync(0, 'utf8') } = {}) {
   if (cmd === 'new') {
     if (!size || src) throw new Error(USAGE);
     if (existsSync(fig)) throw new Error(`${fig} already exists; edit it with extract and inject`);
-    const chosen = style || 'editorial';
-    if ((chosen === 'handdrawn' || chosen === 'semantic') && skinName) throw new Error('--skin applies only to --style editorial or handdrawn-v2');
+    const chosen = style || 'handdrawn-v2';
+    if ((chosen === 'handdrawn' || chosen === 'semantic') && skinName) throw new Error('--skin applies only to --style handdrawn-v2 or editorial');
     const tplPath = chosen === 'handdrawn' ? HANDDRAWN_TEMPLATE : (chosen === 'handdrawn-v2' ? HANDDRAWN_V2_TEMPLATE : (chosen === 'semantic' ? SEMANTIC_TEMPLATE : TEMPLATE));
     let html = setSize(readFileSync(tplPath, 'utf8'), size);
     if (skinName) html = setSkin(html, skinName);
     writeFileSync(fig, html);
-    const extras = [(style === 'semantic' || style === 'handdrawn' || style === 'handdrawn-v2') && style, skinName && `skin ${skinName}`].filter(Boolean);
+    const extras = [(style === 'editorial' || style === 'semantic' || style === 'handdrawn' || style === 'handdrawn-v2') && style, skinName && `skin ${skinName}`].filter(Boolean);
     return `${fig} (${size.w}x${size.h}${extras.length ? ', ' + extras.join(', ') : ''})`;
   }
   if (cmd === 'extract') {

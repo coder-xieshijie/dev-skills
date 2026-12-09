@@ -3,8 +3,9 @@
 //
 //   node render.mjs <diagram.html> [--out <file.png>] [--scale 2] [--display-width 1600] [--labels] [--json]
 //
-// Supports both the default editorial inline-SVG template (assets/diagram.html, including direct inline <svg>
-// figures and poster/dark skins) and the hand-drawn rough.js template (assets/diagram-handdrawn.html).
+// Supports the default handdrawn-v2 rough.js template (assets/diagram-handdrawn-v2.html) as well as
+// --style editorial (assets/diagram.html, including direct inline <svg> figures and poster/dark skins),
+// --style semantic (assets/diagram-semantic.html) and --style handdrawn (assets/diagram-handdrawn.html).
 // Waits for window.__renderDone (or document completion on static scriptless SVG figures), sizes the viewport
 // to .stage, writes the PNG next to the HTML (or to --out), then runs layout-check.mjs on the recorded shapes,
 // SVG text elements, HTML labels, shadows and platform fonts Chrome actually used.

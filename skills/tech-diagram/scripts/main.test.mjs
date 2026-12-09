@@ -50,17 +50,21 @@ test('size and skin helpers', () => {
   assert.match(poster, /^applyPalette\('poster'/m);
   assert.match(extractMain(poster), /skin\('poster'\)/);
   assert.throws(() => setSkin(template, 'neon'), /light, dark or poster/);
-  assert.throws(() => setSkin(handdrawn, 'dark'), /editorial figures/);
+  assert.throws(() => setSkin(handdrawn, 'dark'), /handdrawn-v2 or editorial figures/);
 });
 
-test('CLI: new (editorial default, skin variants, handdrawn opt-in), extract, inject', () => {
+test('CLI: new (handdrawn-v2 default, skin variants, editorial/semantic/handdrawn opt-in), extract, inject', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tech-diagram-main-'));
   try {
     const fig = join(dir, 'fig.html');
     assert.equal(run(['new', fig, '--size', '1800x900']), `${fig} (1800x900)`);
     assert.match(readFileSync(fig, 'utf8'), /^const W = 1800, H = 900;$/m);
-    assert.match(readFileSync(fig, 'utf8'), /style: 'editorial'/);
+    assert.match(readFileSync(fig, 'utf8'), /style: 'handdrawn-v2'/);
     assert.throws(() => run(['new', fig, '--size', '1800x900']), /already exists/);
+
+    const ed = join(dir, 'editorial.html');
+    assert.equal(run(['new', ed, '--size', '1400x700', '--style', 'editorial']), `${ed} (1400x700, editorial)`);
+    assert.match(readFileSync(ed, 'utf8'), /style: 'editorial'/);
 
     const hd = join(dir, 'sketch.html');
     assert.equal(run(['new', hd, '--size', '1400x700', '--style', 'handdrawn']), `${hd} (1400x700, handdrawn)`);

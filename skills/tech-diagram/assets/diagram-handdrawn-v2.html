@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Technical diagram template — Hand-drawn v2 (--style handdrawn-v2).
+  Technical diagram template — Hand-drawn v2 (default; explicit --style handdrawn-v2).
   Upgrades over legacy rough.js v1 (--style handdrawn, preserved in diagram-handdrawn.html):
   1. Rounded rough.js paths (zone rx=18, card rx=12/14, sub-block rx=7, pill rx=h/2) and single-path R=12px
      rounded orthogonal connector bends — eliminates sharp 90-degree corner overshoots and cross-burrs.
@@ -93,6 +93,14 @@
   <div class="sheet" id="sheet">
     <canvas class="layer" id="c-bg" style="z-index:0"></canvas>
     <canvas class="layer" id="c" style="z-index:1"></canvas>
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg" style="position:absolute;left:0;top:0;display:block;pointer-events:none;z-index:1">
+      <defs id="defs"></defs>
+      <g id="layer-bg"></g>
+      <g id="layer-frames"></g>
+      <g id="layer-lines"></g>
+      <g id="layer-shapes"></g>
+      <g id="layer-marks"></g>
+    </svg>
     <div id="labels"></div>
   </div>
 </div>
@@ -108,7 +116,28 @@ const stage = document.getElementById('stage');
 const sheet = document.getElementById('sheet');
 const canvasBg = document.getElementById('c-bg');
 const canvas = document.getElementById('c');
+const svg = document.getElementById('svg');
+const defs = document.getElementById('defs');
 const L = document.getElementById('labels');
+const NS = 'http://www.w3.org/2000/svg';
+const LAYERS = {
+  bg: document.getElementById('layer-bg'),
+  frames: document.getElementById('layer-frames'),
+  lines: document.getElementById('layer-lines'),
+  shapes: document.getElementById('layer-shapes'),
+  marks: document.getElementById('layer-marks'),
+};
+function svgEl(tag, attrs = {}, parent = LAYERS.shapes) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== undefined && v !== null) el.setAttribute(k, String(v));
+  }
+  if (parent) parent.appendChild(el);
+  return el;
+}
+function svgGroup(attrs = {}, parent = LAYERS.shapes) {
+  return svgEl('g', attrs, parent);
+}
 
 const DPR = window.devicePixelRatio || 1;
 function initCanvas(cv) {
@@ -125,6 +154,9 @@ sheet.style.width = W + 'px';
 sheet.style.height = H + 'px';
 stage.style.width = W + 'px';
 stage.style.height = H + 'px';
+svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+svg.setAttribute('width', W);
+svg.setAttribute('height', H);
 
 const ctxBg = initCanvas(canvasBg);
 const ctx = initCanvas(canvas);

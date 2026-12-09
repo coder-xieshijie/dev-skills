@@ -1,12 +1,12 @@
 # Palette: warm porcelain neutrals and four coordinated accents
 
-Every editorial diagram shares one palette system: quiet warm-porcelain neutrals for surrounding context, **Sunset Coral (`C.coral`) as the default focal accent**, three companion accents (`C.azure`, `C.iris`, `C.glacier`) activated when a scene requires multiple hues, and two dedicated status roles (`C.error` Deep Plum and `C.warn` Hard-Gate Amber).
+Both the default `handdrawn-v2` sketch template and `--style editorial` share one palette system: quiet warm-porcelain neutrals for surrounding context, **Sunset Coral (`C.coral`) as the default focal accent**, three companion accents (`C.azure`, `C.iris`, `C.glacier`) activated when a scene requires multiple hues, and two dedicated status roles (`C.error` Deep Plum and `C.warn` Hard-Gate Amber). (`--style semantic` and `--style handdrawn` use their own semantic role palettes; see [`semantic-style.md`](semantic-style.md) and [`handdrawn.md`](handdrawn.md).)
 
 ## Design principles
 
 1. **Warm porcelain ground (`#faf8f7`), never sterile pure white.** In the default `light` document skin, the canvas sits on `#faf8f7` and zone containers sit on `#f3ecea`. In `poster` skin, an inner `#ffffff` card floats inside a 24px gradient mat matching the active primary accent.
 2. **Light silver-stone borders (`#dfd3d1`) on context nodes.** Unchanged or supporting components use a `#ffffff` card with a `1.4px` `#dfd3d1` border and `#1f1a1c` ink text. Dropping heavy black borders on context nodes lets the focal accent emerge without visual noise.
-3. **No shadows, no rainbow fills.** Hierarchy comes from border weight, concentric rounded framing, and restrained accent placement. `box-shadow`, `drop-shadow` and `<feDropShadow>` are rejected by `scripts/render.mjs`.
+3. **No CSS blur shadows, no rainbow fills.** Hierarchy comes from border weight, concentric rounded framing, and restrained accent placement (`handdrawn-v2` adds crisp offset `rough.js` hachure sketch strokes rather than blurred drop shadows). `box-shadow`, `drop-shadow` and `<feDropShadow>` are rejected by `scripts/render.mjs`.
 4. **Separate graphic accent from text accent for WCAG 2.1 AA.** Every text token clears `4.5:1` against its actual surface in both `light` and `dark` skins; essential strokes and markers clear `3:1`.
 
 ## Neutral and status tokens

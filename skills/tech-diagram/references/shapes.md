@@ -1,6 +1,6 @@
 # Shapes, rounded geometry, and connector rules
 
-All primitives live in [`../assets/diagram.html`](../assets/diagram.html) and record their geometry in `window.__diagram` for `scripts/render.mjs`. Every structural coordinate, width, height and gap should snap to a `4px` grid where practical.
+All primitives live in [`../assets/diagram-handdrawn-v2.html`](../assets/diagram-handdrawn-v2.html) (default) and [`../assets/diagram.html`](../assets/diagram.html) (`--style editorial`) and record their geometry in `window.__diagram` for `scripts/render.mjs`. Every structural coordinate, width, height and gap should snap to a `4px` grid where practical.
 
 ## Four-tier concentric rounded geometry
 
@@ -21,7 +21,7 @@ Pointed diamonds and sharp hexagons clash with rounded cards and waste horizonta
 
 - **Setup & header:**
   - `kind(k)` — declares the diagram kind (`'architecture'`, `'architecture-delta'`, `'flow'`, `'flowchart'`, `'overview'`, `'sequence'`, `'lifecycle'`, `'tree'`, `'sankey'`, `'radar'`, …). Orthogonal kinds warn on slanted connectors.
-  - `skin('light' | 'dark' | 'poster', { accent: 'coral'|'azure'|'iris'|'glacier', dotted: false })` — sets output skin and default focal accent.
+  - `skin('light' | 'dark' | 'poster', { accent: 'coral'|'azure'|'iris'|'glacier', dotted })` — sets output skin and default focal accent (`dotted` defaults to `true` in `handdrawn-v2`, `false` in `editorial`).
   - `header(eyebrow, heading, { subtitle, color, x, y, w })` — renders a mono pill eyebrow, serif H1 title, optional subtitle and hairline divider, returning the `y` below the header.
   - `title(text, x, y, size?)`, `subtitle(text, x, y, size?)`, `callout(x, y, w, text, opts?)`.
 - **Nodes & containers:**

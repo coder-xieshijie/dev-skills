@@ -1,15 +1,18 @@
-# Hand-drawn styles (`--style handdrawn-v2` and legacy `--style handdrawn`)
+# Hand-drawn styles (`handdrawn-v2` default and legacy `--style handdrawn`)
 
-Two deterministic `rough.js` hand-drawn modes are available alongside the default crisp editorial SVG template:
+Two deterministic `rough.js` hand-drawn modes are included (`handdrawn-v2` is the Skill's default style; crisp vector SVG styles are available via `--style editorial` and `--style semantic`):
 
-1. **Hand-drawn v2 (`--style handdrawn-v2`, recommended for modern hand-drawn figures)**: [`assets/diagram-handdrawn-v2.html`](../assets/diagram-handdrawn-v2.html) — rounded `rc.path()` cards and continuous `R=12px` rounded orthogonal routes, fine technical-pen stroke calibration (`roughness: 0.80`, `bowing: 0.65`), `Anthropic Sans` + monospace typography, dual-canvas dotted sketchpad paper with translucent zone fills, offset hachure protagonist shadows, and structured card internals (`badge`, `#1..#N` `index`, hand-drawn dashed header divider, inline `<code>` chips).
+1. **Hand-drawn v2 (default, or explicit `--style handdrawn-v2`)**: [`assets/diagram-handdrawn-v2.html`](../assets/diagram-handdrawn-v2.html) — rounded `rc.path()` cards and continuous `R=12px` rounded orthogonal routes, fine technical-pen stroke calibration (`roughness: 0.80`, `bowing: 0.65`), `Anthropic Sans` + monospace typography, dual-canvas dotted sketchpad paper with translucent zone fills, offset hachure protagonist shadows, and structured card internals (`badge`, `#1..#N` `index`, hand-drawn dashed header divider, inline `<code>` chips).
 2. **Legacy hand-drawn v1 (`--style handdrawn`, preserved unchanged)**: [`assets/diagram-handdrawn.html`](../assets/diagram-handdrawn.html) — classic 9-role ivory palette with 90-degree `rc.rectangle()` boxes, bold strokes (`roughness: 1.6`, `strokeWidth: 2.4`), and pure serif print typography (`Times New Roman` + `Songti`).
 
 ## Creating and rendering a hand-drawn figure
 
 ```bash
-# Modern rounded technical-pen sketch (v2, supports --skin light|dark|poster)
-node <this-skill>/scripts/main.mjs new <figure>.html --size WxH --style handdrawn-v2
+# Modern rounded technical-pen sketch (default v2, supports --skin light|dark|poster)
+node <this-skill>/scripts/main.mjs new <figure>.html --size WxH
+
+# Crisp rounded inline SVG (opt-in editorial vector mode)
+node <this-skill>/scripts/main.mjs new <figure>.html --size WxH --style editorial
 
 # Classic v1 serif sketchbook (preserved)
 node <this-skill>/scripts/main.mjs new <figure>.html --size WxH --style handdrawn
@@ -17,7 +20,7 @@ node <this-skill>/scripts/main.mjs new <figure>.html --size WxH --style handdraw
 node <this-skill>/scripts/render.mjs <figure>.html
 ```
 
-`extract`, `inject`, `render.mjs` and `doc-figures.mjs` work identically across `editorial`, `handdrawn-v2` and `handdrawn`.
+`extract`, `inject`, `render.mjs` and `doc-figures.mjs` work identically across `handdrawn-v2`, `editorial`, `semantic` and `handdrawn`.
 
 ## Rules for `handdrawn-v2`
 

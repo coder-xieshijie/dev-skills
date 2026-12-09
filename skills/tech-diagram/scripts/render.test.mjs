@@ -1,4 +1,4 @@
-// Renders both the default editorial SVG template and the hand-drawn rough.js template with Chrome.
+// Renders the default handdrawn-v2 rough.js template plus editorial, semantic and classic handdrawn templates with Chrome.
 // Skipped when Chrome is not found.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -100,9 +100,15 @@ test('loadFailure names exceptions and failed requests before the timeout', () =
     'the page threw: ReferenceError: rough is not defined (fig.html:57); requests failed: net::ERR_TIMED_OUT https://cdn.example/rough.js');
 });
 
-test('render: default editorial template is clean, broken diagram is reported', { skip: !findChrome() && 'Chrome not found' }, async () => {
+test('render: default handdrawn-v2 and editorial templates are clean, broken diagram is reported', { skip: !findChrome() && 'Chrome not found' }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'tech-diagram-test-'));
   try {
+    writeFileSync(join(dir, 'clean-v2.html'), handdrawnV2);
+    const cleanV2 = await render(join(dir, 'clean-v2.html'), { scale: 1 });
+    assert.ok(existsSync(cleanV2.png));
+    assert.deepEqual(cleanV2.size, { w: 1560, h: 460, scale: 1 });
+    assert.deepEqual(cleanV2.issues, []);
+
     writeFileSync(join(dir, 'clean.html'), template);
     const clean = await render(join(dir, 'clean.html'), { scale: 1 });
     assert.ok(existsSync(clean.png));
@@ -185,10 +191,13 @@ test('both editorial and handdrawn templates render offline with the CDN unreach
       const a = bnode(80, 190, 280, 150, C.coral, 'Control Plane', ['<code>session_env</code> CAS lease', '10m soft affinity'], { badge: 'FOCAL', index: '#1' });
       const b = decision(640, 265, 'Offline 1406010441', { w: 240, h: 86, color: C.error });
       link(a, b, { label: 'check', focal: true });
+      const st = svgEl('text', { x: 460, y: 372, fill: C.flow, 'font-family': 'var(--font-mono)', 'font-size': 12 });
+      st.textContent = 'svg-overlay-ok';
     }`;
     writeFileSync(join(dir, 'hdv2.html'), withMain(handdrawnV2, v2Main).replace('const W = 1560, H = 460;', 'const W = 900, H = 400;'));
     const rv2 = await render(join(dir, 'hdv2.html'), { scale: 1, chromeArgs: OFFLINE });
     assert.deepEqual(rv2.issues, []);
+    assert.ok(rv2.labels.some((l) => l.text === 'svg-overlay-ok'), 'expected svgEl overlay text in handdrawn-v2');
 
     const semMain = `function main() {
       kind('architecture');

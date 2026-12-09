@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Technical diagram template (rounded editorial SVG design system — default).
+  Technical diagram template (rounded editorial SVG design system — --style editorial).
   - Crisp inline SVG with concentric rounded geometry (zone rx=20, card rx=14, sub-block rx=8, pill badges rx=h/2,
     double-ring pill decision gates, and R=12px rounded orthogonal connector bends). No shadows, no emoji.
   - Four coordinated accent slots (default C.coral Sunset Coral, plus C.azure, C.iris, C.glacier for multi-role or
@@ -11,7 +11,7 @@
   - Anthropic Sans primary typography: Anthropic Sans for titles, headings & entity cards, monospace for technical tokens, and serif for italic callouts (customizable via fonts()).
   - Zero external network dependencies: renders offline deterministically via scripts/render.mjs and records geometry
     in window.__diagram for scripts/layout-check.mjs.
-  - Copy with `node scripts/main.mjs new <fig>.html --size WxH`, and edit only main() at the bottom.
+  - Copy with `node scripts/main.mjs new <fig>.html --size WxH --style editorial`, and edit only main() at the bottom.
 -->
 <html>
 <head>
