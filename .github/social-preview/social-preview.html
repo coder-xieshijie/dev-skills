@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>dev-skills social preview</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px;
+    height: 640px;
+    overflow: hidden;
+    background: #faf8f7;
+    color: #1f1a1c;
+    font-family: 'Anthropic Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    width: 1280px;
+    height: 640px;
+    padding: 58px 76px 54px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    background-image: radial-gradient(#d7cac7 1.25px, transparent 1.25px);
+    background-size: 22px 22px;
+  }
+  .stage::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 10px;
+    background: linear-gradient(180deg, #e54d5e 0%, #c93346 100%);
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pill-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 15px;
+    border-radius: 999px;
+    background: #fdecef;
+    border: 1.5px solid #e54d5e;
+    color: #b8293d;
+    font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .repo-url {
+    font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+    font-size: 17px;
+    font-weight: 600;
+    color: #6b5e60;
+    background: #ffffff;
+    padding: 6px 14px;
+    border-radius: 10px;
+    border: 1.5px solid #dfd3d1;
+  }
+  .hero {
+    display: flex;
+    align-items: center;
+    gap: 34px;
+    margin-top: 8px;
+  }
+  .hero-icon {
+    width: 124px;
+    height: 124px;
+    flex-shrink: 0;
+  }
+  .hero-text h1 {
+    font-size: 76px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+    color: #1f1a1c;
+  }
+  .hero-text .tagline {
+    font-size: 28px;
+    line-height: 1.34;
+    font-weight: 600;
+    color: #463c3e;
+    margin-top: 12px;
+  }
+  .hero-text .tagline em {
+    font-style: normal;
+    color: #c93346;
+  }
+  .pipeline-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .step {
+    flex: 1;
+    background: #ffffff;
+    border: 1.8px solid #cfc2bf;
+    border-radius: 14px;
+    padding: 16px 18px 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .step.focal {
+    background: #fff7f8;
+    border-color: #e54d5e;
+    border-width: 2.2px;
+  }
+  .step-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .step-stage {
+    font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #7c6f71;
+    text-transform: uppercase;
+  }
+  .step.focal .step-stage {
+    color: #c93346;
+  }
+  .step b {
+    display: block;
+    font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1f1a1c;
+    margin-top: 6px;
+  }
+  .step span {
+    display: block;
+    font-size: 14.5px;
+    color: #5c5052;
+    margin-top: 6px;
+    line-height: 1.3;
+  }
+  .arrow {
+    display: flex;
+    align-items: center;
+    color: #8f807e;
+    font-family: 'SF Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .sub-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #ffffff;
+    border: 1.5px solid #dfd3d1;
+    border-radius: 12px;
+    padding: 11px 18px;
+    font-size: 15px;
+    color: #534749;
+    font-weight: 600;
+  }
+  .chips {
+    display: flex;
+    gap: 10px;
+  }
+  .chip {
+    font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 7px;
+    background: #f4eeec;
+    border: 1px solid #dcd0cd;
+    color: #2f2729;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="top-row">
+    <span class="pill-eyebrow">9 Production-Grade Agent Skills · MIT</span>
+    <span class="repo-url">github.com/coder-xieshijie/dev-skills</span>
+  </div>
+
+  <div class="hero">
+    <img class="hero-icon" src="../../assets/icon.svg" alt="dev-skills icon">
+    <div class="hero-text">
+      <h1>dev-skills</h1>
+      <p class="tagline">From requirement to a <em>verified, mergeable</em> pull request — checked across model families.</p>
+    </div>
+  </div>
+
+  <div class="pipeline-wrap">
+    <div class="flow">
+      <div class="step">
+        <div class="step-top"><span class="step-stage">Stage A · Readiness</span></div>
+        <b>repo-readiness</b>
+        <span>Isolated app adapters, feature maps &amp; smoke runner</span>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="step-top"><span class="step-stage">Stage B · Clarify</span></div>
+        <b>core-grill</b>
+        <span>Settle user-visible decisions &amp; domain terms</span>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="step-top"><span class="step-stage">Stage B · Freeze</span></div>
+        <b>core-spec</b>
+        <span>spec.md + verify.md, cross-family gap check</span>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step focal">
+        <div class="step-top"><span class="step-stage">Stage C · Verify &amp; Ship</span></div>
+        <b>deliver</b>
+        <span>Single owner, live scenarios &amp; cross-family gate</span>
+      </div>
+    </div>
+
+    <div class="sub-bar">
+      <span>Works in Claude Code · Codex · MiniMax Code (MCode) · Any Agent Skills CLI</span>
+      <div class="chips">
+        <span class="chip">cross-review</span>
+        <span class="chip">tech-diagram (56 types)</span>
+        <span class="chip">agent-prompt-rules</span>
+        <span class="chip">review-rules</span>
+        <span class="chip">explain-as-fool</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

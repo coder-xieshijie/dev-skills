@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="dev-skills icon">
+  <defs>
+    <linearGradient id="ds-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#252022"/>
+      <stop offset="100%" stop-color="#171315"/>
+    </linearGradient>
+    <linearGradient id="ds-coral" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d93b50"/>
+      <stop offset="100%" stop-color="#f26675"/>
+    </linearGradient>
+    <linearGradient id="ds-azure" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3c86b8"/>
+      <stop offset="100%" stop-color="#6eb5e0"/>
+    </linearGradient>
+    <pattern id="ds-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.15" fill="#faf8f7" fill-opacity="0.09"/>
+    </pattern>
+  </defs>
+
+  <!-- Outer concentric squircle tile (rx=112) -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#ds-bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#ds-dots)"/>
+
+  <!-- Inner concentric frame (inset=24 -> rx = 112 - 24 = 88) -->
+  <rect x="40" y="40" width="432" height="432" rx="88" fill="none" stroke="#faf8f7" stroke-opacity="0.13" stroke-width="2.5"/>
+
+  <!-- Subtle warm coral glow behind the verification gate -->
+  <circle cx="256" cy="252" r="118" fill="#e54d5e" fill-opacity="0.11"/>
+
+  <!-- Left & Right Boundary Brackets: "Constraints at Both Ends" -->
+  <path d="M 152 136 H 124 A 24 24 0 0 0 100 160 V 352 A 24 24 0 0 0 124 376 H 152"
+        fill="none" stroke="#faf8f7" stroke-opacity="0.88" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 360 136 H 388 A 24 24 0 0 1 412 160 V 352 A 24 24 0 0 1 388 376 H 360"
+        fill="none" stroke="#faf8f7" stroke-opacity="0.88" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Stream 1 (Azure): Owner execution branch rising from bottom-left into central gate -->
+  <path d="M 176 346 V 302 A 46 46 0 0 1 222 256 H 256"
+        fill="none" stroke="url(#ds-azure)" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="176" cy="348" r="18" fill="#1c1719" stroke="#68b0dc" stroke-width="11"/>
+
+  <!-- Stream 2 (Sunset Coral): Cross-family independent verification arc rising into the gate & verified check -->
+  <path d="M 206 254 L 244 292 L 336 184"
+        fill="none" stroke="url(#ds-coral)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Top-right mergeable commit node on the verified tip -->
+  <circle cx="336" cy="184" r="18" fill="#faf8f7" stroke="#e54d5e" stroke-width="10"/>
+
+  <!-- Double-ring Pill Gate halo at the decision/freeze anchor -->
+  <circle cx="204" cy="254" r="19" fill="#1c1719" stroke="#faf8f7" stroke-width="10"/>
+</svg>
