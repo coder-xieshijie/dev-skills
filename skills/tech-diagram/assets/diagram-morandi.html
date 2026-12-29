@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <!--
-  Technical diagram template (clean semantic-role rounded SVG — --style semantic).
+  Technical diagram template — Morandi Blueprint (9-role Morandi rounded SVG — --style morandi).
   - Warm ivory paper (#FDFDFA) with crisp rounded vector SVG (zone rx=12 dashed swimlanes with 28% role-tinted
     grounds, entity card rx=10 with 2px role-colored borders and desaturated Morandi pastel fills, elongated
     chamfered hexagon status/alert gates, compact filled triangle arrowheads, and automatic #1..#N top-right
     index badges). Zero rough.js jitter, zero drop shadows, zero emoji.
   - 9 semantic role colors (C.user, C.im, C.agent, C.subagent, C.llm, C.tools, C.memory, C.external, C.error,
-    plus C.warn and editorial aliases) where each card's text uses its deep high-contrast role stroke (>= 4.7:1).
+    plus C.warn and accent aliases) where each card's text uses its deep high-contrast role stroke (>= 4.7:1).
   - Anthropic Sans primary sans-serif typography + monospace edge/index tokens; renders 100% offline via render.mjs.
-  - Copy with `node scripts/main.mjs new <fig>.html --size WxH --style semantic`, and edit only main() at the bottom.
+  - Copy with `node scripts/main.mjs new <fig>.html --size WxH --style morandi`, and edit only main() at the bottom.
 -->
 <html>
 <head>
@@ -126,7 +126,7 @@ function svgGroup(attrs = {}, parent = LAYERS.shapes) {
 }
 
 // Geometry recorded for scripts/render.mjs and scripts/layout-check.mjs.
-const G = window.__diagram = { style: 'semantic', kind: null, boxes: [], frames: [], lines: [] };
+const G = window.__diagram = { style: 'morandi', kind: null, boxes: [], frames: [], lines: [] };
 const addLine = (x1, y1, x2, y2, kind, route) => G.lines.push({ x1, y1, x2, y2, kind, route });
 const recordBox = (x, y, w, h) => G.boxes.push({ x, y, w, h });
 let ROUTE = 0;

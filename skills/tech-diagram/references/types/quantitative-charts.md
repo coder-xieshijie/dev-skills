@@ -1,6 +1,6 @@
 # Quantitative, proportional, and statistical charts
 
-Quantitative charts use crisp SVG geometry (`svgEl()`, `sankeyRibbon()`, `scaleBar()`) inside the editorial canvas. **Honest-data rule:** areas, lengths and slopes must be computed arithmetically from the numbers printed on the chart — never eyeballed.
+Quantitative charts use crisp SVG geometry (`svgEl()`, `sankeyRibbon()`, `scaleBar()`) inside the `sketch` or `minimax` canvas. **Honest-data rule:** areas, lengths and slopes must be computed arithmetically from the numbers printed on the chart — never eyeballed.
 
 ## Bar chart
 

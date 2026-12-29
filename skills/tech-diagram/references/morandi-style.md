@@ -1,21 +1,21 @@
-# Semantic Role Style (`--style semantic`)
+# Morandi Blueprint Style (`--style morandi`)
 
-`--style semantic` ([`assets/diagram-semantic.html`](../assets/diagram-semantic.html)) renders crisp, jitter-free rounded vector SVG blueprints on warm ivory paper (`#fdfdfa`) using a 9-role desaturated Morandi semantic palette, role-tinted dashed swimlanes, automatic `#1..#N` top-right sequence badges, elongated chamfered hexagon alert/decision gates, compact filled triangle arrowheads, and `Anthropic Sans` + monospace typography.
+`--style morandi` (**Morandi Blueprint** / **莫兰迪蓝图**, [`assets/diagram-morandi.html`](../assets/diagram-morandi.html)) renders crisp, jitter-free rounded vector SVG blueprints on warm ivory paper (`#fdfdfa`) using a 9-role desaturated Morandi semantic palette, role-tinted dashed swimlanes, automatic `#1..#N` top-right sequence badges, elongated chamfered hexagon alert/decision gates, compact filled triangle arrowheads, and `Anthropic Sans` + monospace typography.
 
-Use `--style semantic` for dense multi-subsystem architecture blueprints and swimlane topologies where readers need instant color-coded role recognition across 8–20 modules without hand-drawn `rough.js` stroke jitter.
+Use `--style morandi` for dense multi-subsystem architecture blueprints and swimlane topologies where readers need instant color-coded role recognition across 8–20 modules without hand-drawn `rough.js` stroke jitter.
 
-## Creating and rendering a semantic figure
+## Creating and rendering a Morandi Blueprint figure
 
 ```bash
-node <this-skill>/scripts/main.mjs new <figure>.html --size WxH --style semantic
+node <this-skill>/scripts/main.mjs new <figure>.html --size WxH --style morandi
 node <this-skill>/scripts/render.mjs <figure>.html
 ```
 
-`extract`, `inject`, `render.mjs` and `doc-figures.mjs` work identically across `editorial`, `semantic`, `handdrawn-v2` and `handdrawn`.
+`extract`, `inject`, `render.mjs` and `doc-figures.mjs` work identically across `sketch`, `minimax`, `morandi` and `draft`.
 
 ## Key visual rules
 
-1. **9 semantic role colors (`C.*`).** Every role pairs a high-lightness pastel fill with a deep matching stroke that also colors the card's title and body text (`>= 4.7:1` WCAG contrast):
+1. **9 Morandi role colors (`C.*`).** Every role pairs a high-lightness pastel fill with a deep matching stroke that also colors the card's title and body text (`>= 4.7:1` WCAG contrast):
    - `C.user` (`#1f5582` / `#e3ebf2`): people, callers, client UIs, entry points
    - `C.im` (`#106668` / `#dde8e7`): gateways, BFFs, channels, buses, triage gates
    - `C.agent` (`#a04a1f` / `#f3e2cf`): protagonist control plane, coordinator brain

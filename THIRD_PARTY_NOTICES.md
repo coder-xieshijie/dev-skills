@@ -67,7 +67,7 @@ SOFTWARE.
 
 ## TrentChou/handdrawn-diagram
 
-[skills/tech-diagram/](skills/tech-diagram/SKILL.md) draws its helper API, domain dictionaries, figure-binding workflow, `coding_agent` and `vertical-search` examples, and the opt-in rough.js sketchbook template (`assets/diagram-handdrawn.html` and `references/handdrawn.md`) from [TrentChou/handdrawn-diagram](https://github.com/TrentChou/handdrawn-diagram) at commit `209ea068d7e0dede7a1660d32bfbc490e3709afe`, translated into English and extended. Hand-drawn figures load [rough.js](https://github.com/rough-stuff/rough) from jsDelivr, bundled as described below, and, as a CJK fallback, Noto Serif SC (SIL Open Font License 1.1) from Google Fonts, which is not bundled.
+[skills/tech-diagram/](skills/tech-diagram/SKILL.md) draws its helper API, domain dictionaries, figure-binding workflow, `coding_agent` and `vertical-search` examples, and the opt-in Draft Sketch template (`assets/diagram-draft.html` and `references/sketch-and-draft.md`) from [TrentChou/handdrawn-diagram](https://github.com/TrentChou/handdrawn-diagram) at commit `209ea068d7e0dede7a1660d32bfbc490e3709afe`, translated into English and extended. Hand-drawn figures load [rough.js](https://github.com/rough-stuff/rough) from jsDelivr, bundled as described below, and, as a CJK fallback, Noto Serif SC (SIL Open Font License 1.1) from Google Fonts, which is not bundled.
 
 Its license:
 
@@ -97,7 +97,7 @@ SOFTWARE.
 
 ## rough-stuff/rough (rough.js)
 
-[skills/tech-diagram/assets/vendor/rough.js](skills/tech-diagram/assets/vendor/rough.js) is an unmodified copy of `bundled/rough.js` from the npm package `roughjs` 4.6.6, as served at `https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js` (SRI `sha384-1NLkwxMO2sOqcq7rQkFBhIAUJtbt8ziLxhVKVgKfFGMEU8pF+GEq5LVogviveup6`). `scripts/render.mjs` serves it in place of that URL for `--style handdrawn` figures.
+[skills/tech-diagram/assets/vendor/rough.js](skills/tech-diagram/assets/vendor/rough.js) is an unmodified copy of `bundled/rough.js` from the npm package `roughjs` 4.6.6, as served at `https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js` (SRI `sha384-1NLkwxMO2sOqcq7rQkFBhIAUJtbt8ziLxhVKVgKfFGMEU8pF+GEq5LVogviveup6`). `scripts/render.mjs` serves it in place of that URL for `sketch` and `--style draft` figures.
 
 Its license:
 

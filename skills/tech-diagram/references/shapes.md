@@ -1,6 +1,6 @@
 # Shapes, rounded geometry, and connector rules
 
-All primitives live in [`../assets/diagram-handdrawn-v2.html`](../assets/diagram-handdrawn-v2.html) (default) and [`../assets/diagram.html`](../assets/diagram.html) (`--style editorial`) and record their geometry in `window.__diagram` for `scripts/render.mjs`. Every structural coordinate, width, height and gap should snap to a `4px` grid where practical.
+All primitives live in [`../assets/diagram-sketch.html`](../assets/diagram-sketch.html) (default `sketch`) and [`../assets/diagram-minimax.html`](../assets/diagram-minimax.html) (`--style minimax`) and record their geometry in `window.__diagram` for `scripts/render.mjs`. Every structural coordinate, width, height and gap should snap to a `4px` grid where practical.
 
 ## Four-tier concentric rounded geometry
 
@@ -21,7 +21,7 @@ Pointed diamonds and sharp hexagons clash with rounded cards and waste horizonta
 
 - **Setup & header:**
   - `kind(k)` — declares the diagram kind (`'architecture'`, `'architecture-delta'`, `'flow'`, `'flowchart'`, `'overview'`, `'sequence'`, `'lifecycle'`, `'tree'`, `'sankey'`, `'radar'`, …). Orthogonal kinds warn on slanted connectors.
-  - `skin('light' | 'dark' | 'poster', { accent: 'coral'|'azure'|'iris'|'glacier', dotted })` — sets output skin and default focal accent (`dotted` defaults to `true` in `handdrawn-v2`, `false` in `editorial`).
+  - `skin('light' | 'dark' | 'poster', { accent: 'coral'|'azure'|'iris'|'glacier', dotted })` — sets output skin and default focal accent (`dotted` defaults to `true` in `sketch`, `false` in `minimax`).
   - `header(eyebrow, heading, { subtitle, color, x, y, w })` — renders a mono pill eyebrow, serif H1 title, optional subtitle and hairline divider, returning the `y` below the header.
   - `title(text, x, y, size?)`, `subtitle(text, x, y, size?)`, `callout(x, y, w, text, opts?)`.
 - **Nodes & containers:**
@@ -48,4 +48,4 @@ Pointed diamonds and sharp hexagons clash with rounded cards and waste horizonta
 3. **No stacked or overlapping strokes.** Offset parallel routes by at least `12px`. Minimize crossings by ordering nodes in each column to match their neighbours.
 4. **Fanned attach points without micro-jogs.** Multiple arrows sharing one box edge attach at distinct fractions (`fromAt` / `toAt`, spaced `>= 12px` apart), never piled onto one point. When connecting overlapping facing edges, either omit the opposite fraction so `link()` projects straight across, or separate intentional Z-route offsets by `>= 24px` (`render.mjs` warns `short-jog` on cramped `< 24px` S-bends).
 5. **Never pass through an unrelated box.** Route around intervening nodes through open corridors (`>= 80–100px` between frames). `render.mjs` fails on `arrow-through-box`.
-6. **Paint lines under shapes.** `LAYERS.lines` sits beneath `LAYERS.shapes` in `assets/diagram.html`, so connectors meet card borders cleanly without bleeding over strokes or badges.
+6. **Paint lines under shapes.** `LAYERS.lines` sits beneath `LAYERS.shapes` in `assets/diagram-minimax.html`, so connectors meet card borders cleanly without bleeding over strokes or badges.

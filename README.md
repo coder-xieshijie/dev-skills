@@ -37,17 +37,16 @@ You settle product decisions and acceptance criteria up front, and you review th
 
 ## The workflow
 
-Solid arrows pass frozen artifacts across stages; dashed arrows mark the only three points where you step in.
+Solid arrows pass frozen artifacts across Skills; dashed arrows mark the only three points where you step in.
 
 ![Figure 1 The workflow](diagrams/01-workflow.png)
 
 Figure 1 The workflow
 
-| Stage | Skill | What happens | What you do |
+| Stage | Skill | What the agent does | What you do |
 |---|---|---|---|
-| **A. Repository readiness** | Per repository ([guide](docs/repository-readiness.md)) | Your application can be started, driven, and observed from an isolated worktree: control commands, feature maps, a smoke set, and quality commands. | Set up once per repository and extend as features grow. |
-| **B. Definition** | [core-grill](skills/core-grill/SKILL.md) → [core-spec](skills/core-spec/SKILL.md) | Asks in rounds on decisions that change user-visible behavior; aligns touched feature maps and surfaces existing scenarios the change would alter; writes `spec.md` and `verify.md` (with verification depth `light` or `full`); runs a cross-family clause gap check; freezes hashes and opens a Draft PR (MR on GitLab). | Answer the questions; confirm the decision summary once; confirm `spec.md`, `verify.md`, and the verification depth once. |
-| **C. Delivery** | [deliver](skills/deliver/SKILL.md) | One owner implements milestone by milestone, runs live app scenarios and static checks, pushes once milestones finish, resolves review comments, and triggers independent runtime verification by another model family (up to 3 rounds, syncing with target branch if behind and filtering pre-existing baseline failures). Keeps evidence outside the repository and drives CI to green. | Read the decision list at the top of the PR, then merge. |
+| **1. Definition & Freeze** | [core-grill](skills/core-grill/SKILL.md) → [core-spec](skills/core-spec/SKILL.md) | Asks in rounds on decisions that change user-visible behavior; aligns touched feature maps and surfaces existing scenarios the change would alter; writes `spec.md` and `verify.md` (with verification depth `light` or `full`); runs a cross-family clause gap check; freezes SHA-256 trailers and opens a Draft PR (MR on GitLab). | Answer the questions; confirm the decision summary once; confirm `spec.md`, `verify.md`, and the verification depth once. |
+| **2. Delivery & Verification** | [deliver](skills/deliver/SKILL.md) | One owner implements milestone by milestone, runs live app scenarios and static checks, pushes once milestones finish, resolves review comments, and triggers independent runtime verification by another model family (up to 3 rounds, syncing with target branch if behind and filtering pre-existing baseline failures). Keeps evidence outside the repository and drives CI to green. | Read the decision list at the top of the PR, then merge. |
 
 ### Verification depths
 
@@ -75,19 +74,19 @@ Figure 1 The workflow
 
 | Skill | Invocation | What it does |
 |---|---|---|
-| [cross-review](skills/cross-review/SKILL.md) | Manual | Runs an adversarial review on any PR, branch, or commit range: a fresh subagent and a model from another family review independently in detached worktrees, cross-examine each other's findings, and settle a verified `findings.tsv` ledger (with optional one-commit-per-finding fixes). |
+| [cross-review](skills/cross-review/SKILL.md) | Manual & Auto | Runs an adversarial review on any PR, branch, or commit range: a fresh subagent and a model from another family review independently in detached worktrees, cross-examine each other's findings, and settle a verified `findings.tsv` ledger (with optional one-commit-per-finding fixes). |
 | [agent-prompt-rules](skills/agent-prompt-rules/SKILL.md) | Manual | Evidence-backed rules—each linked to verbatim excerpts of official Anthropic and OpenAI documentation—for authoring and auditing agent prompts, multi-agent pipelines, `SKILL.md` files, and `AGENTS.md` / `CLAUDE.md` instructions. |
-| [tech-diagram](skills/tech-diagram/SKILL.md) | Manual | Plans document figure sets and renders source-bound technical and quantitative diagrams across **56 visual types** in **4 deterministic styles** (`handdrawn-v2` default rounded technical-pen sketch, `editorial` rounded inline SVG, `semantic` 9-role Morandi SVG, and `handdrawn` classic serif sketchbook), outputting editable `.html` and layout-checked `.png` files. |
+| [tech-diagram](skills/tech-diagram/SKILL.md) | Manual & Auto | Plans document figure sets and renders source-bound technical and quantitative diagrams across **56 visual types** in **4 deterministic styles**: **MiniMax Sketch** (`sketch`, default rounded technical-pen hand-drawn), **MiniMax Engineering** (`--style minimax`, crisp rounded inline SVG), **Morandi Blueprint** (`--style morandi`, 9-role Morandi SVG), and **Draft Sketch** (`--style draft`, bold rough strokes + print serif), outputting editable `.html` and layout-checked `.png` files. |
 
 ## Requirements
 
 - **Two model families.** CLIs for at least two distinct model families installed and authenticated—by default [Claude Code](https://code.claude.com/docs) (`claude`) and [Codex](https://developers.openai.com/codex) (`codex`), or any CLI capable of running another family's model and writing its reply to a file ([cross-model calls](skills/core-spec/references/cross-model.md)). You can also run your primary session in **MCode**, routing cross-model checks to whichever CLI runs a different family.
 - **Node.js >= 24**, **git**, and your git platform CLI (`gh` for GitHub or `glab` for GitLab). **Google Chrome** or **Chromium** is required locally when rendering PNGs with `tech-diagram`.
-- **A drivable application** (for the full `core-spec` → `deliver` runtime verification loop; see [docs/repository-readiness.md](docs/repository-readiness.md)). Standalone Skills (`cross-review`, `tech-diagram`, `agent-prompt-rules`, `review-rules`, `explain-as-fool`) work in any repository immediately.
+- **A drivable application** (for the full `core-spec` → `deliver` live runtime verification loop; see [docs/repository-readiness.md](docs/repository-readiness.md) for setting up isolated app control commands and feature maps). Standalone Skills (`cross-review`, `tech-diagram`, `agent-prompt-rules`, `review-rules`, `explain-as-fool`) work in any repository immediately.
 
 ## Install
 
-In Claude Code and Codex, `core-spec` and `explain-as-fool` support both manual invocation and automatic selection; all other Skills are manual-only so their descriptions never crowd your context window. (MCode currently loads matching Skills automatically as well; invoke by name to be explicit.)
+In Claude Code and Codex, `core-spec`, `explain-as-fool`, `cross-review`, and `tech-diagram` support both manual invocation and automatic selection when a request matches; `core-grill`, `deliver`, `review-rules`, and `agent-prompt-rules` are manual-only so user-triggered workflows stay out of the default context budget. (MCode currently loads matching Skills automatically as well; invoke by name to be explicit.)
 
 ### Claude Code (plugin)
 
@@ -157,7 +156,7 @@ By default, questions, decision summaries, and `spec.md` follow the language of 
 # Cross-examine a PR or branch across two model families
 /dev-skills:cross-review Review PR #42 and settle the findings ledger
 
-# Draw a layout-checked technical diagram (handdrawn-v2, editorial, semantic, or handdrawn)
+# Draw a layout-checked technical diagram (sketch, minimax, morandi, or draft)
 /dev-skills:tech-diagram Draw the architecture of src/runtime/ as docs/figures/01-runtime.png
 
 # Audit or slim an AGENTS.md / SKILL.md instruction file against vendor guidance
@@ -167,7 +166,7 @@ By default, questions, decision summaries, and `spec.md` follow the language of 
 ## Documentation
 
 - [Why the workflow looks the way it does](docs/basis.md) — rule-by-rule engineering basis across OpenAI, Anthropic, and Lauren Tan (`pstack`), where they agree, where they diverge, and what this workflow adds.
-- [Repository readiness: Stage A](docs/repository-readiness.md) — practical guide to making an application drivable by agents, accompanied by [fill-in templates](docs/templates/) and a [de-identified feature map example](docs/examples/feature-map-example.md).
+- [Repository readiness](docs/repository-readiness.md) — practical guide to making an application drivable by agents from an isolated worktree, accompanied by [fill-in templates](docs/templates/) and a [de-identified feature map example](docs/examples/feature-map-example.md).
 - [Visual references for technical diagrams](docs/tech-diagram-visual-references.md) — curated architectural and quantitative diagram patterns with worked examples.
 - [Glossary](docs/glossary.md) — canonical English terms used across the Skills and their Chinese equivalents.
 - [Changelog](CHANGELOG.md) — release history following Keep a Changelog and Semantic Versioning.
@@ -179,7 +178,7 @@ dev-skills/
 ├── .claude-plugin/          # Plugin & marketplace manifests (Claude Code, Codex, MCode)
 ├── assets/                  # Repository & plugin icons (SVG + 1024×1024 PNG)
 ├── diagrams/                # Workflow figures (HTML sources + layout-checked PNGs)
-├── docs/                    # Workflow basis, Stage A guide, visual references, glossary
+├── docs/                    # Workflow basis, repository readiness guide, visual references, glossary
 ├── scripts/                 # Repository-wide Markdown link & anchor gate
 └── skills/                  # 8 self-contained Agent Skills (SKILL.md + scripts/references/assets)
 ```

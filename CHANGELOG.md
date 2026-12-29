@@ -6,6 +6,13 @@ The version lives in [.claude-plugin/plugin.json](.claude-plugin/plugin.json), a
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-29
+
+### Changed
+
+- **tech-diagram**: renamed the four deterministic styles to **MiniMax Sketch** (`sketch`, default, [`assets/diagram-sketch.html`](skills/tech-diagram/assets/diagram-sketch.html)), **MiniMax Engineering** (`--style minimax`, [`assets/diagram-minimax.html`](skills/tech-diagram/assets/diagram-minimax.html)), **Morandi Blueprint** (`--style morandi`, [`assets/diagram-morandi.html`](skills/tech-diagram/assets/diagram-morandi.html)), and **Draft Sketch** (`--style draft`, [`assets/diagram-draft.html`](skills/tech-diagram/assets/diagram-draft.html)), and refreshed the bundled example diagrams on the new templates.
+- **README**, **diagrams**, **docs**: streamlined the main workflow figure and overview table around the two active Skill stages (**Definition** `core-grill` → `core-spec` and **Delivery** `deliver`), aligned the Skill invocation column with `cross-review` and `tech-diagram` automatic selection, and removed leftover `repo-readiness` kit entries from `docs/glossary.md`.
+
 ## [0.26.0] - 2026-12-29
 
 ### Removed
@@ -16,7 +23,7 @@ The version lives in [.claude-plugin/plugin.json](.claude-plugin/plugin.json), a
 
 ### Changed
 
-- **tech-diagram**: `handdrawn-v2` ([`assets/diagram-handdrawn-v2.html`](skills/tech-diagram/assets/diagram-handdrawn-v2.html)) is now the default diagram style when running `scripts/main.mjs new <fig>.html --size WxH` (rounded `rough.js` technical-pen geometry on warm-porcelain dotted paper, offset hachure protagonist shadows, structured card internals and Sunset Coral focal palette), and includes a transparent inline `<svg>` overlay (`svgEl()`, `svgGroup()`, `LAYERS`, `defs`) for custom chart primitives across all 56 visual types. Crisp rounded inline SVG remains available via `--style editorial` ([`assets/diagram.html`](skills/tech-diagram/assets/diagram.html)), alongside `--style semantic` and `--style handdrawn`.
+- **tech-diagram**: `handdrawn-v2` (`assets/diagram-handdrawn-v2.html`) is now the default diagram style when running `scripts/main.mjs new <fig>.html --size WxH` (rounded `rough.js` technical-pen geometry on warm-porcelain dotted paper, offset hachure protagonist shadows, structured card internals and Sunset Coral focal palette), and includes a transparent inline `<svg>` overlay (`svgEl()`, `svgGroup()`, `LAYERS`, `defs`) for custom chart primitives across all 56 visual types. Crisp rounded inline SVG remains available via `--style editorial` (`assets/diagram.html`), alongside `--style semantic` and `--style handdrawn`.
 
 ## [0.24.1] - 2026-12-09
 
@@ -28,7 +35,7 @@ The version lives in [.claude-plugin/plugin.json](.claude-plugin/plugin.json), a
 
 ### Added
 
-- **tech-diagram**: `--style semantic` ([`assets/diagram-semantic.html`](skills/tech-diagram/assets/diagram-semantic.html), [`references/semantic-style.md`](skills/tech-diagram/references/semantic-style.md)), a deterministic clean rounded-vector SVG template on warm ivory (`#fdfdfa`) with the 9-role desaturated Morandi semantic palette (`C.user`, `C.im`, `C.agent`, `C.subagent`, `C.llm`, `C.tools`, `C.memory`, `C.external`, `C.error`), role-tinted dashed swimlanes, automatic `#1..#N` top-right node index badges, elongated chamfered hexagon alert/decision gates, bidirectional compact triangle arrows (`{ both: true }`) and `statusStrip()` header pills.
+- **tech-diagram**: `--style semantic` (`assets/diagram-semantic.html`, `references/semantic-style.md`), a deterministic clean rounded-vector SVG template on warm ivory (`#fdfdfa`) with the 9-role desaturated Morandi semantic palette (`C.user`, `C.im`, `C.agent`, `C.subagent`, `C.llm`, `C.tools`, `C.memory`, `C.external`, `C.error`), role-tinted dashed swimlanes, automatic `#1..#N` top-right node index badges, elongated chamfered hexagon alert/decision gates, bidirectional compact triangle arrows (`{ both: true }`) and `statusStrip()` header pills.
 
 ## [0.23.0] - 2026-12-09
 

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkDocFigures } from './doc-figures.mjs';
-import { TEMPLATE, injectMain } from './main.mjs';
+import { SKETCH_TEMPLATE as TEMPLATE, injectMain } from './main.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const template = readFileSync(TEMPLATE, 'utf8');

@@ -1,15 +1,13 @@
 <!DOCTYPE html>
 <!--
-  Technical diagram template — Hand-drawn v2 (default; explicit --style handdrawn-v2).
-  Upgrades over legacy rough.js v1 (--style handdrawn, preserved in diagram-handdrawn.html):
+  Technical diagram template — MiniMax Sketch (default; explicit --style sketch).
   1. Rounded rough.js paths (zone rx=18, card rx=12/14, sub-block rx=7, pill rx=h/2) and single-path R=12px
-     rounded orthogonal connector bends — eliminates sharp 90-degree corner overshoots and cross-burrs.
+     rounded orthogonal connector bends — clean rounded technical-pen geometry with zero corner burrs.
   2. Fine technical-pen stroke calibration (roughness 0.80, bowing 0.65, strokeWidth 1.65 / 2.25 focal) so dense
-     15+ module topologies stay crisp instead of chalky.
-  3. Anthropic Sans primary typography + Anthropic Mono Web technical tokens + full DOM headers (no canvas fillText
-     or legacy Songti/Times serif requirement).
-  4. Dual-canvas architecture (#c-bg for 22px dotted sketchpad paper & translucent zone fills, #c for offset
-     hachure protagonist shadows, connectors and cards) + Sunset Coral & 4 coordinated accents by default
+     15+ module topologies stay crisp.
+  3. Anthropic Sans primary typography + Anthropic Mono Web technical tokens + full DOM headers.
+  4. Dual-canvas architecture (#c-bg for 22px dotted warm-porcelain paper & translucent zone fills, #c for +6px
+     offset hachure protagonist shadows, connectors and cards) + Sunset Coral & 4 coordinated accents by default
      (with skin('light'|'dark'|'poster') and optional palette('classic9')).
   5. Structured card internals: top-left role badge, top-right #1..#N index tag, dashed hand-drawn header divider,
      inline <code> chips, narrow 22.5-degree arrowheads, and rounded pill connector labels.
@@ -183,7 +181,7 @@ const rcBg = wrapRough(canvasBg);
 const rc = wrapRough(canvas);
 
 // Recorded geometry for scripts/render.mjs and scripts/layout-check.mjs
-const G = window.__diagram = { style: 'handdrawn-v2', skin: 'light', kind: null, boxes: [], frames: [], lines: [] };
+const G = window.__diagram = { style: 'sketch', skin: 'light', kind: null, boxes: [], frames: [], lines: [] };
 const addLine = (x1, y1, x2, y2, kind, route) => G.lines.push({ x1, y1, x2, y2, kind, route });
 const recordBox = (x, y, w, h) => G.boxes.push({ x, y, w, h });
 let ROUTE = 0;

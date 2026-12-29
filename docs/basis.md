@@ -19,15 +19,14 @@ In practice, people get pulled in at two kinds of moment:
 - **The agent stops to ask.** Many of its questions are ones the code, the docs or a quick experiment could answer.
 - **Someone has to check the result.** An agent that judges its own work tends to approve it. Anthropic: "When asked to evaluate work they've produced, agents tend to respond by confidently praising the work—even when, to a human observer, the quality is obviously mediocre." ([Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps))
 
-**The bet is a self-verifying loop.** People define the work at the start and decide at the end. In between, one agent, the owner, does the work and proves its own result: it starts the app, drives it from the entry points users actually use, observes what happens, and keeps the evidence. Before anyone is asked to merge, a model from another family reviews the final code and then verifies it independently, while the owner runs its own final check. Lauren Tan describes the same idea: an agent with verification "can keep going until it succeeds at its task, because it can now close the loop without you being the bottleneck." ([The Complete Guide to pstack Pt. 1](https://x.com/i/article/2094151284949688320))
+**The bet is a self-verifying loop.** People define the work at the start and decide at the end. In between, one agent, the owner, does the work and proves its own result: it starts the app, drives it from the entry points users actually use, observes what happens, and keeps the evidence. Before anyone is asked to merge, a model from another family verifies the final head independently in a fresh session (and at full verification depth also previews the plan up front and reviews the code read-only beforehand), while the owner runs the quality commands and scripted scenarios. Lauren Tan describes the same idea: an agent with verification "can keep going until it succeeds at its task, because it can now close the loop without you being the bottleneck." ([The Complete Guide to pstack Pt. 1](https://x.com/i/article/2094151284949688320))
 
-The workflow has three stages:
+Once a repository is [drivable by agents](repository-readiness.md) (control commands, feature maps, smoke set and quality commands), each requirement moves through two active stages:
 
 | Stage | What happens | Skill |
 |---|---|---|
-| A. Repository readiness | Agents can start, drive and observe the app: control commands, a feature map, a smoke set, quality commands | Per repository |
-| B. Definition | Questions until the decisions are made; then spec and verify, a gap check by another model family, one confirmation, freeze, handoff | core-grill, then core-spec |
-| C. Delivery | One owner has another family preview how the plan will be judged, implements and runs the scenarios at each milestone, has another family review the code and then give an independent verdict, and brings the MR to mergeable | deliver |
+| 1. Definition | Questions until user-visible decisions are made; then spec and verify, a clause-by-clause gap check by another model family, one confirmation, freeze, Draft PR handoff | core-grill, then core-spec |
+| 2. Delivery | One owner implements and runs the scenarios at each milestone (plus cross-family plan preview, milestone checks and code review at full depth), gets an independent verdict from another model family, and brings the PR/MR to mergeable | deliver |
 
 The person takes part at three points only:
 

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <!--
-  Technical diagram template (hand-drawn shapes, print typography).
-  - rough.js shapes with a solid light fill; serif print text (Times New Roman + Songti family), no emoji.
-  - 9-role palette, shape helpers, node()/bnode(), frame(), route(), stack(), lifeline()/msg(), notes(), legend().
+  Technical diagram template — Draft Sketch (--style draft: bold rough.js strokes, print serif typography).
+  - rough.js 90-degree shapes with solid pale fills; serif print text (Times New Roman + Songti family), no emoji.
+  - 9-role ivory palette, shape helpers, node()/bnode(), frame(), route(), stack(), lifeline()/msg(), notes(), legend().
   - Layout helpers: shapes return { x, y, w, h } with anchors; link() joins two of them with a right-angle arrow;
     grid(), scaleBar(), decision()/branch() and fragment() cover grids, budgets, decision procedures and alt/opt.
   - Every helper records what it draws in window.__diagram, which scripts/render.mjs uses to check the layout.
-  - Copy this file, set W and H, and edit only main() at the bottom. Leave the helpers as they are.
+  - Copy with `node scripts/main.mjs new <fig>.html --size WxH --style draft`, and edit only main() at the bottom.
 -->
 <html>
 <head>
@@ -69,7 +69,7 @@ const rc = (() => {
 })();
 
 // What the helpers drew, for scripts/render.mjs. Draw through the helpers so the check sees it.
-const G = window.__diagram = { boxes: [], frames: [], lines: [] };
+const G = window.__diagram = { style: 'draft', boxes: [], frames: [], lines: [] };
 const addLine = (x1, y1, x2, y2, kind, route) => G.lines.push({ x1, y1, x2, y2, kind, route });
 let ROUTE = 0;
 

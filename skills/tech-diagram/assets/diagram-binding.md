@@ -11,7 +11,7 @@
 ## Figures
 
 accent-mode: single-focal <!-- or: multi-role (coral, azure, iris, glacier) -->
-skin: light <!-- light (default) | dark | poster; or style: handdrawn -->
+skin: light <!-- light (default) | dark | poster; style: sketch (default) | minimax | morandi | draft -->
 published: <!-- date and targets once published; file names stay fixed afterwards -->
 
 | # | File | Question it answers | Kind | Sections | Parts and paths covered (normal / abnormal) | Not drawn → where |

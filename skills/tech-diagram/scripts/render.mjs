@@ -3,9 +3,9 @@
 //
 //   node render.mjs <diagram.html> [--out <file.png>] [--scale 2] [--display-width 1600] [--labels] [--json]
 //
-// Supports the default handdrawn-v2 rough.js template (assets/diagram-handdrawn-v2.html) as well as
-// --style editorial (assets/diagram.html, including direct inline <svg> figures and poster/dark skins),
-// --style semantic (assets/diagram-semantic.html) and --style handdrawn (assets/diagram-handdrawn.html).
+// Supports the default MiniMax Sketch rough.js template (assets/diagram-sketch.html, --style sketch) as well as
+// --style minimax (assets/diagram-minimax.html, including direct inline <svg> figures and poster/dark skins),
+// --style morandi (assets/diagram-morandi.html) and --style draft (assets/diagram-draft.html).
 // Waits for window.__renderDone (or document completion on static scriptless SVG figures), sizes the viewport
 // to .stage, writes the PNG next to the HTML (or to --out), then runs layout-check.mjs on the recorded shapes,
 // SVG text elements, HTML labels, shadows and platform fonts Chrome actually used.
@@ -38,8 +38,8 @@ export function findChrome() {
 // In poster skin, .sheet is the inner W x H coordinate plane while .stage includes the 24px gradient mat.
 const COLLECT = `(() => {
   const hasG = !!window.__diagram;
-  const g = window.__diagram || { style: 'editorial', boxes: [], frames: [], lines: [] };
-  const style = g.style || (document.querySelector('canvas#c') ? 'handdrawn' : 'editorial');
+  const g = window.__diagram || { style: 'minimax', boxes: [], frames: [], lines: [] };
+  const style = g.style || (document.querySelector('canvas#c') ? 'draft' : 'minimax');
   const rootEl = document.querySelector('.sheet') || document.querySelector('.stage') || document.querySelector('svg');
   const st = rootEl.getBoundingClientRect();
   const rel = (r) => ({ x: r.left - st.left, y: r.top - st.top, w: r.width, h: r.height });
@@ -113,7 +113,7 @@ const COLLECT = `(() => {
   });
 
   const shadows = [];
-  if (style === 'editorial' || style === 'semantic' || style === 'handdrawn-v2') {
+  if (['sketch', 'minimax', 'morandi', 'handdrawn-v2', 'editorial', 'semantic'].includes(style)) {
     const scope = document.querySelector('.stage') || rootEl;
     scope.querySelectorAll('feDropShadow').forEach(() => shadows.push({ target: '<feDropShadow>', detail: 'SVG filter shadow' }));
     [scope, ...scope.querySelectorAll('*')].forEach((el) => {

@@ -43,11 +43,10 @@
 
 图 1 开发流程
 
-| 阶段 | Skill | 做什么 | 你做什么 |
+| 阶段 | Skill | Agent 做什么 | 你做什么 |
 |---|---|---|---|
-| **A. 仓库准备** | 按仓库配置（[英文指南](docs/repository-readiness.md)） | 让应用能在独立 worktree 中被 Agent 启动、操作并观测：隔离控制命令、功能地图、冒烟集与质量命令。 | 每个仓库准备一次，随需求按需补充。 |
-| **B. 定义与冻结** | [core-grill](skills/core-grill/SKILL.md) → [core-spec](skills/core-spec/SKILL.md) | 逐轮追问会改变用户可见结果的决定；对齐相关功能地图并找出会被改动影响的存量场景；编写 `spec.md` 与 `verify.md`（含 `light` 或 `full` 验证档位）；请另一家模型逐条款查漏；计算哈希冻结并开启 Draft PR（GitLab 为 Draft MR）。 | 回答关键问题；确认一次决定汇总；确认一次 `spec.md`、`verify.md` 与验证档位。 |
-| **C. 自动交付** | [deliver](skills/deliver/SKILL.md) | 单个 Owner 按里程碑实现并在真实应用中跑通场景与静态检查，完成后统一推送，处理评审意见，再交由另一家模型做最多 3 轮独立运行验证（分支落后时先同步目标分支，排除基线本来就失败的项）。证据留在仓外，直至 CI 全绿可合入。 | 审阅 PR 顶部的决定清单，点击合入。 |
+| **1. 定义与冻结** | [core-grill](skills/core-grill/SKILL.md) → [core-spec](skills/core-spec/SKILL.md) | 逐轮追问会改变用户可见结果的决定；对齐相关功能地图并找出会被改动影响的存量场景；编写 `spec.md` 与 `verify.md`（含 `light` 或 `full` 验证档位）；请另一家模型逐条款查漏；计算 SHA-256 哈希冻结并开启 Draft PR（GitLab 为 Draft MR）。 | 回答关键问题；确认一次决定汇总；确认一次 `spec.md`、`verify.md` 与验证档位。 |
+| **2. 交付与独立验真** | [deliver](skills/deliver/SKILL.md) | 单个 Owner 按里程碑实现并在真实应用中跑通场景与静态检查，完成后统一推送，处理评审意见，再交由另一家模型做最多 3 轮独立运行验证（分支落后时先同步目标分支，排除基线本来就失败的项）。证据留在仓外，直至 CI 全绿可合入。 | 审阅 PR 顶部的决定清单，点击合入。 |
 
 ### 三种验证档位
 
@@ -75,19 +74,19 @@
 
 | Skill | 触发方式 | 用途 |
 |---|---|---|
-| [cross-review](skills/cross-review/SKILL.md) | 手动 | 对任意 PR、分支或提交区间发起对抗式交叉审查：全新子代理与另一家模型在各自隔离 worktree 中独立评审并互相质证，收敛出经核实的 `findings.tsv` 台账（支持按问题逐 commit 自动修复）。 |
+| [cross-review](skills/cross-review/SKILL.md) | 手动 / 自动 | 对任意 PR、分支或提交区间发起对抗式交叉审查：全新子代理与另一家模型在各自隔离 worktree 中独立评审并互相质证，收敛出经核实的 `findings.tsv` 台账（支持按问题逐 commit 自动修复）。 |
 | [agent-prompt-rules](skills/agent-prompt-rules/SKILL.md) | 手动 | 编写与审计 Agent 提示词、多代理流水线、`SKILL.md` 及 `AGENTS.md` / `CLAUDE.md` 指令文件的规则库，每条规则均链接至 Anthropic 与 OpenAI 官方文档逐字摘录。 |
-| [tech-diagram](skills/tech-diagram/SKILL.md) | 手动 | 先规划文档图集，再按给定出处绘制技术与定量图解：覆盖 **56 种视觉图型**与 **4 套确定性风格**（默认 `handdrawn-v2` 圆角工程笔手绘、`editorial` 圆角社论矢量 SVG、`semantic` 9 角色莫兰迪语义 SVG、`handdrawn` 经典衬线手绘本），输出可编辑 `.html` 与经 `render.mjs` 布局机检的高清 `.png`。 |
+| [tech-diagram](skills/tech-diagram/SKILL.md) | 手动 / 自动 | 先规划文档图集，再按给定出处绘制技术与定量图解：覆盖 **56 种视觉图型**与 **4 套确定性风格**——**MiniMax 手绘**（`sketch`，默认圆角工程笔手绘）、**MiniMax 工程**（`--style minimax`，圆角纯净矢量 SVG）、**莫兰迪蓝图**（`--style morandi`，9 角色莫兰迪语义 SVG）与 **草稿手绘**（`--style draft`，粗笔触直角框 + 宋体衬线），输出可编辑 `.html` 与经 `render.mjs` 布局机检的高清 `.png`。 |
 
 ## 环境前提
 
 - **两家模型家族的 CLI。** 已安装并登录至少两个不同模型家族的 CLI——默认为 [Claude Code](https://code.claude.com/docs)（`claude`）与 [Codex](https://developers.openai.com/codex)（`codex`），其他能运行不同家族模型并将回复写入文件的 CLI 同样可用（[跨模型调用](skills/core-spec/references/cross-model.md)）。也可在 **MCode** 中开展主会话工作，跨模型检查会自动路由至不同家族的 CLI。
 - **Node.js >= 24**、**git**，以及代码托管平台 CLI（GitHub 用 `gh`，GitLab 用 `glab`）。使用 `tech-diagram` 渲染 PNG 时本机需安装 **Google Chrome** 或 **Chromium**。
-- **可由 Agent 驱动的应用**（跑完整 `core-spec` → `deliver` 应用内验证闭环时需具备隔离控制与验证入口，详见 [docs/repository-readiness.md](docs/repository-readiness.md)）。`cross-review`、`tech-diagram`、`agent-prompt-rules`、`review-rules`、`explain-as-fool` 等独立 Skill 在任何仓库均可即装即用。
+- **可由 Agent 驱动的应用**（跑完整 `core-spec` → `deliver` 应用内验证闭环时需具备隔离控制命令与验证入口，搭建方法见 [docs/repository-readiness.md](docs/repository-readiness.md)）。`cross-review`、`tech-diagram`、`agent-prompt-rules`、`review-rules`、`explain-as-fool` 等独立 Skill 在任何仓库均可即装即用。
 
 ## 安装
 
-在 Claude Code 与 Codex 中，`core-spec` 与 `explain-as-fool` 同时支持手动调用与按需自动触发；其余 Skill 默认仅手动触发，避免占用日常上下文描述预算。（MCode 目前会按描述自动匹配加载，建议直接按名称调用以明确指定。）
+在 Claude Code 与 Codex 中，`core-spec`、`explain-as-fool`、`cross-review` 与 `tech-diagram` 同时支持手动调用与按需自动选用；`core-grill`、`deliver`、`review-rules` 与 `agent-prompt-rules` 默认仅手动触发，避免占用日常上下文描述预算。（MCode 目前会按描述自动匹配加载，建议直接按名称调用以明确指定。）
 
 ### Claude Code（插件安装）
 
@@ -157,7 +156,7 @@ done
 # 双模型交叉审查一个 PR 或分支并输出核实台账
 /dev-skills:cross-review 交叉审查 PR #42
 
-# 绘制经过自动排版机检的技术架构图或定量图表
+# 绘制经过自动排版机检的技术架构图或定量图表（sketch / minimax / morandi / draft）
 /dev-skills:tech-diagram 按 src/runtime/ 真实代码绘制架构图到 docs/figures/01-runtime.png
 
 # 对照官方一手指南审查或精简 AGENTS.md / SKILL.md
@@ -167,7 +166,7 @@ done
 ## 文档
 
 - [流程为什么设计成这样（英文）](docs/basis.md) — OpenAI、Anthropic 与 Lauren Tan（`pstack`）三方来源的共识、分歧，以及 `core-grill`、`core-spec`、`deliver` 逐条规则的依据。
-- [仓库准备指南：阶段 A（英文）](docs/repository-readiness.md) — 如何把现有应用改造成可由 Agent 驱动验证的状态，附[填空模板](docs/templates/)与[脱敏功能地图示例](docs/examples/feature-map-example.md)。
+- [仓库自验准备指南（英文）](docs/repository-readiness.md) — 如何把现有应用改造成可由 Agent 在独立 worktree 中驱动验证的状态，附[填空模板](docs/templates/)与[脱敏功能地图示例](docs/examples/feature-map-example.md)。
 - [技术图解视觉参考（英文）](docs/tech-diagram-visual-references.md) — 系统架构与定量图表的公开视觉范式与重绘示例。
 - [中英术语表](docs/glossary.md) — Skill 使用的核心术语及中文对照。
 - [更新日志（英文）](CHANGELOG.md) — 遵循 Keep a Changelog 与语义化版本规范的发版记录。
@@ -179,7 +178,7 @@ dev-skills/
 ├── .claude-plugin/          # 插件与 Marketplace 清单（Claude Code / Codex / MCode）
 ├── assets/                  # 仓库与插件品牌图标（SVG 矢量源 + 1024×1024 PNG）
 ├── diagrams/                # 中英工作流图解（HTML 源文件 + 经布局机检的 PNG）
-├── docs/                    # 理论依据、阶段 A 指南、图解参考与术语表
+├── docs/                    # 理论依据、仓库准备指南、图解参考与术语表
 ├── scripts/                 # 全仓 Markdown 相对链接与锚点校验门禁
 └── skills/                  # 8 个自包含 Agent Skills（SKILL.md + scripts/references/assets）
 ```

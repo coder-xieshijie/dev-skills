@@ -1,15 +1,13 @@
 <!DOCTYPE html>
 <!--
-  Technical diagram template — Hand-drawn v2 (default; explicit --style handdrawn-v2).
-  Upgrades over legacy rough.js v1 (--style handdrawn, preserved in diagram-handdrawn.html):
+  Technical diagram template — MiniMax Sketch (default; explicit --style sketch).
   1. Rounded rough.js paths (zone rx=18, card rx=12/14, sub-block rx=7, pill rx=h/2) and single-path R=12px
-     rounded orthogonal connector bends — eliminates sharp 90-degree corner overshoots and cross-burrs.
+     rounded orthogonal connector bends — clean rounded technical-pen geometry with zero corner burrs.
   2. Fine technical-pen stroke calibration (roughness 0.80, bowing 0.65, strokeWidth 1.65 / 2.25 focal) so dense
-     15+ module topologies stay crisp instead of chalky.
-  3. Anthropic Sans primary typography + Anthropic Mono Web technical tokens + full DOM headers (no canvas fillText
-     or legacy Songti/Times serif requirement).
-  4. Dual-canvas architecture (#c-bg for 22px dotted sketchpad paper & translucent zone fills, #c for offset
-     hachure protagonist shadows, connectors and cards) + Sunset Coral & 4 coordinated accents by default
+     15+ module topologies stay crisp.
+  3. Anthropic Sans primary typography + Anthropic Mono Web technical tokens + full DOM headers.
+  4. Dual-canvas architecture (#c-bg for 22px dotted warm-porcelain paper & translucent zone fills, #c for +6px
+     offset hachure protagonist shadows, connectors and cards) + Sunset Coral & 4 coordinated accents by default
      (with skin('light'|'dark'|'poster') and optional palette('classic9')).
   5. Structured card internals: top-left role badge, top-right #1..#N index tag, dashed hand-drawn header divider,
      inline <code> chips, narrow 22.5-degree arrowheads, and rounded pill connector labels.
@@ -108,7 +106,7 @@
 // ============================================================
 //  CANVAS SIZE, DUAL CANVASES & DETERMINISTIC SEEDED ROUGH.JS
 // ============================================================
-const W = 1560, H = 680;
+const W = 1440, H = 680;
 let SKIN_MODE = 'light';
 let DOTTED_ON = true;
 
@@ -183,7 +181,7 @@ const rcBg = wrapRough(canvasBg);
 const rc = wrapRough(canvas);
 
 // Recorded geometry for scripts/render.mjs and scripts/layout-check.mjs
-const G = window.__diagram = { style: 'handdrawn-v2', skin: 'light', kind: null, boxes: [], frames: [], lines: [] };
+const G = window.__diagram = { style: 'sketch', skin: 'light', kind: null, boxes: [], frames: [], lines: [] };
 const addLine = (x1, y1, x2, y2, kind, route) => G.lines.push({ x1, y1, x2, y2, kind, route });
 const recordBox = (x, y, w, h) => G.boxes.push({ x, y, w, h });
 let ROUTE = 0;
@@ -1128,59 +1126,53 @@ function legend(x, y, items, cols = 4, colW = 260, heading = 'LEGEND') {
 //  MAIN — replace with your diagram
 // ============================================================
 function main() {
-  // Sources: README.zh-CN.md「开发流程」、docs/repository-readiness.md 与 skills/{core-grill,core-spec,deliver}/SKILL.md。
-  // Accent choice: C.coral 标出需求到可合入 PR 的主流程 Skill；C.glacier 为阶段 A 仓库准备前提；C.azure 为你介入的三处拍板点。
+  // Sources: README.zh-CN.md「开发流程」与 skills/{core-grill,core-spec,deliver}/SKILL.md。
+  // Accent choice: C.coral 标出需求到可合入 PR 的核心流程 Skill；C.azure 标出全程仅有的三处人工介入点。
   kind('flow');
 
-  header('THREE-STAGE WORKFLOW · 约束放在两端', '从需求到经跨家族验证、可合入的 PR', {
+  header('VERIFIED DELIVERY WORKFLOW · 约束放在两端', '从需求到经跨家族验证、可合入的 PR', {
     subtitle: '实线箭头传递冻结产物；虚线箭头标出全程仅有的三处人工介入点',
-    x: 48, y: 24, w: 1464, size: 28, subSize: 15.5,
+    x: 48, y: 24, w: 1344, size: 28, subSize: 15.5,
   });
 
-  const Y = 212, H = 204, S = { size: 21, itemSize: 15, itemGap: 6, align: 'left' };
+  const Y = 214, H = 204, S = { size: 21, itemSize: 15.2, itemGap: 6, align: 'left' };
 
-  const a = bnode(48, Y, 326, H, C.glacier, '仓库自验准备', [
-    '项目自身的隔离启动与控制命令',
-    '功能地图、冒烟集与质量命令',
-    '每仓准备一次，随需求按需补充',
-  ], Object.assign({ badge: 'STAGE A', index: '#1' }, S));
+  frame(48, 158, 796, 282, C.neutral, '1 · 定义与冻结');
 
-  frame(414, 158, 632, 282, C.neutral, '阶段 B · 定义与冻结');
-
-  const b1 = bnode(438, Y, 276, H, C.coral, 'core-grill', [
+  const b1 = bnode(76, Y, 344, H, C.coral, 'core-grill', [
     '只追问改变用户可见结果的决定',
-    '记录术语并产出决定汇总',
-  ], Object.assign({ index: '#2' }, S));
+    '记录领域术语并产出决定汇总',
+    '低风险小需求可直接走快速档交付',
+  ], Object.assign({ badge: 'CLARIFY', index: '#1' }, S));
 
-  const b2 = bnode(752, Y, 270, H, C.coral, 'core-spec', [
-    '收敛 spec.md 与 verify.md',
-    '另一家模型逐条款查漏',
-    '哈希冻结并开启 Draft PR',
-  ], Object.assign({ index: '#3' }, S));
+  const b2 = bnode(472, Y, 344, H, C.coral, 'core-spec', [
+    '收敛 spec.md 与 verify.md (轻档 / 完整档)',
+    '另一家模型家族逐条款查漏',
+    'SHA-256 哈希冻结并开启 Draft PR',
+  ], Object.assign({ badge: 'FREEZE', index: '#2' }, S));
 
-  const c = bnode(1086, Y, 426, H, C.coral, 'deliver', [
-    '单 Owner 连续实现并在应用里跑场景',
-    '另一家模型独立审代码与验真',
-    'check-delivery.mjs 门禁与 CI 全绿',
-  ], Object.assign({ badge: 'STAGE C', index: '#4' }, S));
+  const c = bnode(916, Y, 476, H, C.coral, 'deliver', [
+    '单 Owner 连续实现并在真实应用里跑场景',
+    '另一家模型家族独立审代码与验真',
+    'check-delivery.mjs 结果门禁与 CI 全绿',
+  ], Object.assign({ badge: '2 · DELIVER & VERIFY', index: '#3' }, S));
 
-  link(a, b1);
   link(b1, b2);
   link(b2, c, { focal: true });
 
-  const HY = 502, HH = 114, HS = { size: 19, itemSize: 14.5, itemGap: 4, align: 'left' };
+  const HY = 502, HH = 116, HS = { size: 19, itemSize: 14.8, itemGap: 4, align: 'left' };
   const dash = { style: { strokeLineDash: [8, 6], stroke: C.azure.stroke } };
 
-  const h1 = bnode(438, HY, 276, HH, C.azure, '你 · 回答与拍板', [
+  const h1 = bnode(76, HY, 344, HH, C.azure, '你 · 回答与拍板', [
     '回答关键问题，确认决定汇总',
   ], HS);
 
-  const h2 = bnode(752, HY, 270, HH, C.azure, '你 · 一次冻结', [
+  const h2 = bnode(472, HY, 344, HH, C.azure, '你 · 一次冻结', [
     '确认 spec、verify 与验证档位',
   ], HS);
 
-  const h3 = bnode(1086, HY, 426, HH, C.azure, '你 · 审清单并合入', [
-    '看 PR 顶部的决定清单，点击合入',
+  const h3 = bnode(916, HY, 476, HH, C.azure, '你 · 审清单并合入', [
+    '审阅 PR 顶部的决定清单，点击合入',
   ], HS);
 
   link(h1, b1, dash);

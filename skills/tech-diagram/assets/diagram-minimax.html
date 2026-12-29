@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Technical diagram template (rounded editorial SVG design system — --style editorial).
+  Technical diagram template — MiniMax Engineering (crisp rounded SVG design system — --style minimax).
   - Crisp inline SVG with concentric rounded geometry (zone rx=20, card rx=14, sub-block rx=8, pill badges rx=h/2,
     double-ring pill decision gates, and R=12px rounded orthogonal connector bends). No shadows, no emoji.
   - Four coordinated accent slots (default C.coral Sunset Coral, plus C.azure, C.iris, C.glacier for multi-role or
@@ -8,10 +8,11 @@
     paper (#FAF8F7) with light silver-stone card borders (#DFD3D1).
   - Skins: skin('light') clean document ground (default), skin('dark') obsidian ground, skin('poster') 24px gradient
     mat around a 22px rounded white sheet. Coordinates inside main() stay identical across all three skins.
-  - Anthropic Sans primary typography: Anthropic Sans for titles, headings & entity cards, monospace for technical tokens, and serif for italic callouts (customizable via fonts()).
+  - Anthropic Sans primary typography: Anthropic Sans for titles, headings & entity cards, monospace for technical tokens,
+    and serif for italic callouts (customizable via fonts()).
   - Zero external network dependencies: renders offline deterministically via scripts/render.mjs and records geometry
     in window.__diagram for scripts/layout-check.mjs.
-  - Copy with `node scripts/main.mjs new <fig>.html --size WxH --style editorial`, and edit only main() at the bottom.
+  - Copy with `node scripts/main.mjs new <fig>.html --size WxH --style minimax`, and edit only main() at the bottom.
 -->
 <html>
 <head>
@@ -133,7 +134,7 @@ function svgGroup(attrs = {}, parent = LAYERS.shapes) {
 }
 
 // Geometry recorded for scripts/render.mjs and scripts/layout-check.mjs.
-const G = window.__diagram = { style: 'editorial', skin: 'light', kind: null, boxes: [], frames: [], lines: [] };
+const G = window.__diagram = { style: 'minimax', skin: 'light', kind: null, boxes: [], frames: [], lines: [] };
 const addLine = (x1, y1, x2, y2, kind, route) => G.lines.push({ x1, y1, x2, y2, kind, route });
 const recordBox = (x, y, w, h) => G.boxes.push({ x, y, w, h });
 let ROUTE = 0;

@@ -1,15 +1,13 @@
 <!DOCTYPE html>
 <!--
-  Technical diagram template — Hand-drawn v2 (default; explicit --style handdrawn-v2).
-  Upgrades over legacy rough.js v1 (--style handdrawn, preserved in diagram-handdrawn.html):
+  Technical diagram template — MiniMax Sketch (default; explicit --style sketch).
   1. Rounded rough.js paths (zone rx=18, card rx=12/14, sub-block rx=7, pill rx=h/2) and single-path R=12px
-     rounded orthogonal connector bends — eliminates sharp 90-degree corner overshoots and cross-burrs.
+     rounded orthogonal connector bends — clean rounded technical-pen geometry with zero corner burrs.
   2. Fine technical-pen stroke calibration (roughness 0.80, bowing 0.65, strokeWidth 1.65 / 2.25 focal) so dense
-     15+ module topologies stay crisp instead of chalky.
-  3. Anthropic Sans primary typography + Anthropic Mono Web technical tokens + full DOM headers (no canvas fillText
-     or legacy Songti/Times serif requirement).
-  4. Dual-canvas architecture (#c-bg for 22px dotted sketchpad paper & translucent zone fills, #c for offset
-     hachure protagonist shadows, connectors and cards) + Sunset Coral & 4 coordinated accents by default
+     15+ module topologies stay crisp.
+  3. Anthropic Sans primary typography + Anthropic Mono Web technical tokens + full DOM headers.
+  4. Dual-canvas architecture (#c-bg for 22px dotted warm-porcelain paper & translucent zone fills, #c for +6px
+     offset hachure protagonist shadows, connectors and cards) + Sunset Coral & 4 coordinated accents by default
      (with skin('light'|'dark'|'poster') and optional palette('classic9')).
   5. Structured card internals: top-left role badge, top-right #1..#N index tag, dashed hand-drawn header divider,
      inline <code> chips, narrow 22.5-degree arrowheads, and rounded pill connector labels.
@@ -108,7 +106,7 @@
 // ============================================================
 //  CANVAS SIZE, DUAL CANVASES & DETERMINISTIC SEEDED ROUGH.JS
 // ============================================================
-const W = 1560, H = 680;
+const W = 1440, H = 680;
 let SKIN_MODE = 'light';
 let DOTTED_ON = true;
 
@@ -183,7 +181,7 @@ const rcBg = wrapRough(canvasBg);
 const rc = wrapRough(canvas);
 
 // Recorded geometry for scripts/render.mjs and scripts/layout-check.mjs
-const G = window.__diagram = { style: 'handdrawn-v2', skin: 'light', kind: null, boxes: [], frames: [], lines: [] };
+const G = window.__diagram = { style: 'sketch', skin: 'light', kind: null, boxes: [], frames: [], lines: [] };
 const addLine = (x1, y1, x2, y2, kind, route) => G.lines.push({ x1, y1, x2, y2, kind, route });
 const recordBox = (x, y, w, h) => G.boxes.push({ x, y, w, h });
 let ROUTE = 0;
@@ -1128,58 +1126,52 @@ function legend(x, y, items, cols = 4, colW = 260, heading = 'LEGEND') {
 //  MAIN — replace with your diagram
 // ============================================================
 function main() {
-  // Sources: README.md "The workflow", docs/repository-readiness.md, and skills/{core-grill,core-spec,deliver}/SKILL.md.
-  // Accent choice: C.coral highlights the requirement-to-PR workflow Skills; C.glacier for Stage A per-repository setup; C.azure for the three human checkpoints.
+  // Sources: README.md "The workflow" and skills/{core-grill,core-spec,deliver}/SKILL.md.
+  // Accent choice: C.coral highlights the requirement-to-PR workflow Skills; C.azure marks the three human checkpoints.
   kind('flow');
 
-  header('THREE-STAGE WORKFLOW · CONSTRAINTS AT BOTH ENDS', 'From requirement to a verified, mergeable pull request', {
-    subtitle: 'Solid arrows pass artifacts across stages; dashed arrows mark the only three points where you step in',
-    x: 48, y: 24, w: 1464, size: 28, subSize: 15.5,
+  header('VERIFIED DELIVERY WORKFLOW · CONSTRAINTS AT BOTH ENDS', 'From requirement to a verified, mergeable pull request', {
+    subtitle: 'Solid arrows pass frozen artifacts across Skills; dashed arrows mark the only three points where you step in',
+    x: 48, y: 24, w: 1344, size: 28, subSize: 15.5,
   });
 
-  const Y = 212, H = 204, S = { size: 21, itemSize: 15, itemGap: 6, align: 'left' };
+  const Y = 214, H = 204, S = { size: 21, itemSize: 15.2, itemGap: 6, align: 'left' };
 
-  const a = bnode(48, Y, 326, H, C.glacier, 'Repository readiness', [
-    'Per-repository app control commands',
-    'Feature maps, smoke set & quality checks',
-    'Set up once per repo, grown as needed',
-  ], Object.assign({ badge: 'STAGE A', index: '#1' }, S));
+  frame(48, 158, 796, 282, C.neutral, '1 · Definition & Freeze');
 
-  frame(414, 158, 632, 282, C.neutral, 'Stage B · Definition & Freeze');
-
-  const b1 = bnode(438, Y, 276, H, C.coral, 'core-grill', [
+  const b1 = bnode(76, Y, 344, H, C.coral, 'core-grill', [
     'Asks in rounds on user-visible choices',
-    'Compiles decision summary',
-  ], Object.assign({ index: '#2' }, S));
+    'Records terms & compiles decision summary',
+    'Ships small tasks directly on quick path',
+  ], Object.assign({ badge: 'CLARIFY', index: '#1' }, S));
 
-  const b2 = bnode(752, Y, 270, H, C.coral, 'core-spec', [
-    'Writes spec.md + verify.md',
-    'Cross-family clause gap check',
-    'SHA-256 freeze & Draft PR',
-  ], Object.assign({ index: '#3' }, S));
+  const b2 = bnode(472, Y, 344, H, C.coral, 'core-spec', [
+    'Writes spec.md + verify.md (light / full)',
+    'Cross-family clause-by-clause gap check',
+    'SHA-256 freeze trailers & Draft PR',
+  ], Object.assign({ badge: 'FREEZE', index: '#2' }, S));
 
-  const c = bnode(1086, Y, 426, H, C.coral, 'deliver', [
+  const c = bnode(916, Y, 476, H, C.coral, 'deliver', [
     'Single owner runs live app scenarios',
-    'Another model family verifies head',
-    'check-delivery.mjs gate & green CI',
-  ], Object.assign({ badge: 'STAGE C', index: '#4' }, S));
+    'Another model family verifies head independently',
+    'check-delivery.mjs result gate & green CI',
+  ], Object.assign({ badge: '2 · DELIVER & VERIFY', index: '#3' }, S));
 
-  link(a, b1);
   link(b1, b2);
   link(b2, c, { focal: true });
 
-  const HY = 502, HH = 114, HS = { size: 19, itemSize: 14.5, itemGap: 4, align: 'left' };
+  const HY = 502, HH = 116, HS = { size: 19, itemSize: 14.8, itemGap: 4, align: 'left' };
   const dash = { style: { strokeLineDash: [8, 6], stroke: C.azure.stroke } };
 
-  const h1 = bnode(438, HY, 276, HH, C.azure, 'You · Clarify', [
+  const h1 = bnode(76, HY, 344, HH, C.azure, 'You · Clarify', [
     'Answer questions & confirm summary',
   ], HS);
 
-  const h2 = bnode(752, HY, 270, HH, C.azure, 'You · Freeze once', [
-    'Confirm spec, verify & depth',
+  const h2 = bnode(472, HY, 344, HH, C.azure, 'You · Freeze once', [
+    'Confirm spec, verify & verification depth',
   ], HS);
 
-  const h3 = bnode(1086, HY, 426, HH, C.azure, 'You · Review & merge', [
+  const h3 = bnode(916, HY, 476, HH, C.azure, 'You · Review & merge', [
     'Read decision list at top of PR, then merge',
   ], HS);
 

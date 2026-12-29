@@ -130,7 +130,7 @@ For two or more diagrams of one system, plan the set first with [`figure-plan.md
 
 ## When Mermaid is explicitly requested
 
-Only when the user or repository explicitly asks for diffable Markdown Mermaid text, style it with rounded warm-porcelain editorial theme variables (or `look: handDrawn` when matching a hand-drawn set):
+Only when the user or repository explicitly asks for diffable Markdown Mermaid text, style it with rounded warm-porcelain Sunset Coral theme variables (or `look: handDrawn` when matching a hand-drawn set):
 
 ````markdown
 ```mermaid

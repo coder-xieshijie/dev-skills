@@ -8,9 +8,9 @@ The Skills in this repository use these terms with one meaning each. The Chinese
 |---|---|---|
 | self-verifying loop | 自证闭环 | The agent can start, operate and observe the application itself, and shows evidence that the result is right |
 | owner | owner | The one agent that carries a requirement from reading the spec to a mergeable MR |
-| stage A: repository readiness | A 仓库准备 | Making a repository's app drivable by agents: control commands, feature map, smoke set, quality commands |
-| stage B: definition | B 定义 | core-grill and core-spec: from the request to a frozen spec and verify |
-| stage C: delivery | C 交付 | deliver: from the frozen spec and verify to a mergeable MR |
+| repository readiness | 仓库准备 | The per-repository prerequisite of making an app drivable by agents: isolated control commands, feature maps, smoke set and quality commands ([guide](repository-readiness.md)) |
+| definition stage | 定义阶段 | core-grill and core-spec: from the request to a frozen spec and verify |
+| delivery stage | 交付阶段 | deliver: from the frozen spec and verify to a mergeable PR/MR |
 | four inputs: goal, done criteria, authorization, scope | 四项输入：目标、完成条件、授权、范围 | What core-grill collects before asking questions |
 | decision summary | 决定汇总 | The file core-grill writes and the user confirms once: the four inputs, decisions the user answered, default decisions, the path |
 | quick path | 快速档 | A small requirement core-grill implements right after the summary is confirmed, against acceptance checks in the summary, without spec, verify or plan.md |
@@ -54,12 +54,8 @@ The Skills in this repository use these terms with one meaning each. The Chinese
 | feature map | 功能地图 | For each feature: entry, actions, what to observe, what evidence to keep |
 | verification Skill | 验证 Skill | The project-local Skill (`verify-<app>`) that starts, drives, reads and stops the app and indexes the feature maps ([guide](repository-readiness.md)) |
 | sub-feature | 子功能 | One behavior of a feature with its own observable outcome, ID `<map>.<short>` |
-| criterion | 判据 | One observable expected result of a sub-feature at one entry point, ID `<sub-feature>#<n>`, kept only in the feature map |
-| scenario script | 场景脚本 | The script that drives one sub-feature at one entry point and checks each of its criteria once |
-| counterexample run | 反例对照 | A run on a deliberately broken product; it counts only when the broken criterion gives FAIL |
-| structure check | 结构检查 | The read-only `check` command that links maps, criteria, scenario scripts and spec IDs, and keeps results out of maps and the verification Skill; CI runs it |
-| entry adapter | 入口适配器 | The module in a verification Skill that starts, checks, drives and stops an isolated instance for one entry point; every adapter passes the kit's contract test |
-| result: PASS, FAIL, BLOCKED, UNVERIFIED, TO-CONFIRM | 结果 | One per sub-feature and entry point in a verification Skill run. BLOCKED: the precondition could not be built; TO-CONFIRM: a product owner must say whether it is intended |
+| scenario script | 场景脚本 | A reusable script that drives a mapped behavior from a real entry point and records evidence |
+| structure check | 结构检查 | A repository's read-only check keeping its feature map index, IDs and conventions consistent |
 | control commands | 控制命令 | Commands that start, stop, reset and read the state of the app |
 | quality commands | 质量命令 | Lint, type check, tests |
 | test double | 替身 | A stand-in for a real dependency in tests (mock, stub, fake) |

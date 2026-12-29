@@ -1,6 +1,6 @@
 # Typography: Anthropic Sans primary stack, three roles, punctuation, no emoji
 
-Editorial figures pair crisp rounded SVG geometry with an **`Anthropic Sans`-first** typographic hierarchy. **No emoji, no handwriting fonts, no drop shadows.**
+`sketch`, `minimax` and `morandi` figures pair concentric rounded geometry with an **`Anthropic Sans`-first** typographic hierarchy. **No emoji, no handwriting fonts, no CSS drop shadows.**
 
 ## The three font roles
 
@@ -18,7 +18,7 @@ Call `fonts({ sans, serif, mono })` at the top of `main()` to override any of th
 
 1. **`Anthropic Sans` leads all primary text.** When `Anthropic Sans` is installed locally, headless Chrome resolves it automatically across variable weights and optical sizes while CJK glyphs pair cleanly with `PingFang SC` / `Noto Sans CJK SC`; on machines without it, the stack falls back deterministically to `Geist` and platform system sans with zero network calls.
 2. **Monospace is for technical tokens only** (`POST /orders`, `p99 < 2ms`, `fence=42`, `0..31b`), never as a blanket font for human-readable component names.
-3. **Never use handwriting or script fonts** (`Caveat`, `Comic Sans`, `Kaiti`, `cursive`). `scripts/render.mjs` fails the layout check if any text resolves to a handwriting face. (For the opt-in rough.js sketchbook style, which uses pure serif print fonts throughout, see [`handdrawn.md`](handdrawn.md).)
+3. **Never use handwriting or script fonts** (`Caveat`, `Comic Sans`, `Kaiti`, `cursive`). `scripts/render.mjs` fails the layout check if any text resolves to a handwriting face. (For the opt-in `--style draft` style, which uses pure serif print fonts throughout, see [`sketch-and-draft.md`](sketch-and-draft.md).)
 4. **Minimum readable size.** At the target display width (`--display-width`, default `1600`), rendered text must stay `>= 8px` (ideally `>= 11px` for Latin mono and `>= 12px` for CJK). If a label does not fit inside a node with at least `8px` side padding, widen the node or shorten the label rather than shrinking the font below floor.
 
 ## No emoji anywhere

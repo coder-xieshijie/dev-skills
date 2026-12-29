@@ -2,8 +2,8 @@
 // from the page, so they can be tested without a browser.
 //
 // Input: { stage: { w, h }, style, kind, boxes, frames, lines, texts, tags, shadows }
-//   style:  'editorial' (rounded SVG design system: serif + sans + mono allowed, no shadows, no handwriting)
-//           or 'handdrawn' (rough.js sketchbook: serif print fonts only). Defaults to 'handdrawn' when omitted
+//   style:  'sketch' | 'minimax' | 'morandi' (sans + serif + mono allowed, no CSS blur shadows, no handwriting)
+//           or 'draft' (rough.js draft sketch: serif print fonts only). Defaults to 'draft' when omitted
 //           so direct unit tests on raw geometry keep their original serif check.
 //   kind:   what main() declared with kind(): architecture | flow | overview | tree | sequence | lifecycle | ..., or null
 //   boxes:  [{ x, y, w, h }]                       closed shapes drawn by the helpers or SVG nodes
@@ -60,7 +60,9 @@ const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
 const NON_SERIF = /sans|PingFang|Hei|Hiragino|Helvetica|Arial|YaHei|Emoji|Kai|Caveat|Comic|Hand|Script|Cursive/i;
 const HANDWRITING = /Emoji|Kai|Kaiti|STKaiti|Caveat|Comic|Hand|Script|Cursive|Brush|Chalk/i;
 
-export function checkLayout({ stage, style = 'handdrawn', boxes = [], frames = [], lines = [], texts = [], tags = [], shadows = [] }) {
+const MODERN_STYLES = new Set(['sketch', 'minimax', 'morandi', 'handdrawn-v2', 'editorial', 'semantic']);
+
+export function checkLayout({ stage, style = 'draft', boxes = [], frames = [], lines = [], texts = [], tags = [], shadows = [] }) {
   const issues = [];
   const add = (type, message) => issues.push({ type, message });
   const canvas = { x: 0, y: 0, w: stage.w, h: stage.h };
@@ -118,7 +120,7 @@ export function checkLayout({ stage, style = 'handdrawn', boxes = [], frames = [
   }
 
   // Emoji and style-appropriate font discipline
-  const modernTypography = style === 'editorial' || style === 'semantic' || style === 'handdrawn-v2';
+  const modernTypography = MODERN_STYLES.has(style);
   for (const t of texts) {
     if (EMOJI.test(t.text)) add('emoji', `"${short(t.text)}" contains an emoji`);
     if (modernTypography) {
@@ -130,10 +132,10 @@ export function checkLayout({ stage, style = 'handdrawn', boxes = [], frames = [
     }
   }
 
-  // Editorial and handdrawn-v2 forbid CSS drop-shadows and box-shadows (handdrawn-v2 uses offset hachure instead)
+  // sketch, minimax and morandi forbid CSS drop-shadows and box-shadows (sketch uses offset hachure instead)
   if (modernTypography) {
     for (const sh of shadows) {
-      add('shadow', `${sh.target} uses a shadow (${sh.detail}); editorial diagrams use flat borders without shadows`);
+      add('shadow', `${sh.target} uses a shadow (${sh.detail}); diagrams use flat borders without CSS blur shadows`);
     }
   }
 
