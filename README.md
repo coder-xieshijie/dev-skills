@@ -24,7 +24,7 @@
 
 ---
 
-`dev-skills` is a collection of nine production-tested Agent Skills for [Claude Code](https://code.claude.com/docs), [Codex](https://developers.openai.com/codex), MiniMax Code (**MCode**), and any agent client supporting the [Agent Skills specification](https://agentskills.io/specification).
+`dev-skills` is a collection of eight production-tested Agent Skills for [Claude Code](https://code.claude.com/docs), [Codex](https://developers.openai.com/codex), MiniMax Code (**MCode**), and any agent client supporting the [Agent Skills specification](https://agentskills.io/specification).
 
 You settle product decisions and acceptance criteria up front, and you review the agent's decision list before merging. In between, a single owner agent implements the feature, proves every scenario in the running application, and hands the result to a model from **another model family** for independent verification. Every workflow rule traces back to official engineering guidance from OpenAI, Anthropic, and Lauren Tan (`pstack`) in [docs/basis.md](docs/basis.md).
 
@@ -37,15 +37,15 @@ You settle product decisions and acceptance criteria up front, and you review th
 
 ## The workflow
 
-Each stage is owned by a dedicated Skill. Solid arrows pass frozen artifacts; dashed arrows mark the only three points where you step in.
+Solid arrows pass frozen artifacts across stages; dashed arrows mark the only three points where you step in.
 
 ![Figure 1 The workflow](diagrams/01-workflow.png)
 
 Figure 1 The workflow
 
-| Stage | Skill | What the agent does | What you do |
+| Stage | Skill | What happens | What you do |
 |---|---|---|---|
-| **A. Repository readiness** | [repo-readiness](skills/repo-readiness/SKILL.md) ([guide](docs/repository-readiness.md)) | Makes your app startable, drivable, and observable from an isolated worktree: per-entry control adapters (`up`, `doctor`, `do`, `down`), feature maps with numbered criteria, scenario scripts, a smoke set, and a CI structure check. | Answer what the codebase cannot (upcoming requirement, real user entry points, off-limits areas). Built once per repository and extended as features grow. |
+| **A. Repository readiness** | Per repository ([guide](docs/repository-readiness.md)) | Your application can be started, driven, and observed from an isolated worktree: control commands, feature maps, a smoke set, and quality commands. | Set up once per repository and extend as features grow. |
 | **B. Definition** | [core-grill](skills/core-grill/SKILL.md) → [core-spec](skills/core-spec/SKILL.md) | Asks in rounds on decisions that change user-visible behavior; aligns touched feature maps and surfaces existing scenarios the change would alter; writes `spec.md` and `verify.md` (with verification depth `light` or `full`); runs a cross-family clause gap check; freezes hashes and opens a Draft PR (MR on GitLab). | Answer the questions; confirm the decision summary once; confirm `spec.md`, `verify.md`, and the verification depth once. |
 | **C. Delivery** | [deliver](skills/deliver/SKILL.md) | One owner implements milestone by milestone, runs live app scenarios and static checks, pushes once milestones finish, resolves review comments, and triggers independent runtime verification by another model family (up to 3 rounds, syncing with target branch if behind and filtering pre-existing baseline failures). Keeps evidence outside the repository and drives CI to green. | Read the decision list at the top of the PR, then merge. |
 
@@ -65,7 +65,6 @@ Figure 1 The workflow
 
 | Skill | Invocation | What it does |
 |---|---|---|
-| [repo-readiness](skills/repo-readiness/SKILL.md) | Manual | Sets up agent verification in a repository: isolated entry-point adapters passing a contract test, numbered feature maps, scenario runner with counterexample checks, and a CI structure gate. |
 | [core-grill](skills/core-grill/SKILL.md) | Manual | Clarifies decisions that affect user-visible outcomes (or scope and expected gain for behavior-preserving refactors), records domain terms, and compiles a confirmed decision summary—or ships small changes via the quick path. |
 | [core-spec](skills/core-spec/SKILL.md) | Manual & Auto | Synthesizes decisions into `spec.md` and `verify.md`, runs a cross-family clause-by-clause gap check, freezes SHA-256 trailers, and opens a Draft PR. Can also produce a standalone `spec.md`. |
 | [deliver](skills/deliver/SKILL.md) | Manual | Takes a frozen `spec.md` and `verify.md` (or Draft PR link) through milestone implementation, live scenario execution, independent cross-family verification, and CI to a mergeable PR. |
@@ -84,7 +83,7 @@ Figure 1 The workflow
 
 - **Two model families.** CLIs for at least two distinct model families installed and authenticated—by default [Claude Code](https://code.claude.com/docs) (`claude`) and [Codex](https://developers.openai.com/codex) (`codex`), or any CLI capable of running another family's model and writing its reply to a file ([cross-model calls](skills/core-spec/references/cross-model.md)). You can also run your primary session in **MCode**, routing cross-model checks to whichever CLI runs a different family.
 - **Node.js >= 24**, **git**, and your git platform CLI (`gh` for GitHub or `glab` for GitLab). **Google Chrome** or **Chromium** is required locally when rendering PNGs with `tech-diagram`.
-- **A drivable application** (for the full `core-spec` → `deliver` runtime verification loop), bootstrapped once per repository via [repo-readiness](skills/repo-readiness/SKILL.md). Standalone Skills (`cross-review`, `tech-diagram`, `agent-prompt-rules`, `review-rules`, `explain-as-fool`) work in any repository immediately.
+- **A drivable application** (for the full `core-spec` → `deliver` runtime verification loop; see [docs/repository-readiness.md](docs/repository-readiness.md)). Standalone Skills (`cross-review`, `tech-diagram`, `agent-prompt-rules`, `review-rules`, `explain-as-fool`) work in any repository immediately.
 
 ## Install
 
@@ -137,13 +136,7 @@ Symlinked Skills run without a namespace (`/core-grill`, `$core-grill`). Install
 
 ### End-to-end feature delivery
 
-Run Stage A once before your first requirement in a target repository:
-
-```text
-/dev-skills:repo-readiness The next requirement is <link or text>
-```
-
-Then deliver each requirement in three steps (replace `/dev-skills:` with `$dev-skills:` in Codex):
+Deliver a requirement in three steps (replace `/dev-skills:` with `$dev-skills:` in Codex):
 
 ```text
 # 1. Clarify user-visible decisions (optionally append "; quick path", "; light", or "; full")
@@ -188,7 +181,7 @@ dev-skills/
 ├── diagrams/                # Workflow figures (HTML sources + layout-checked PNGs)
 ├── docs/                    # Workflow basis, Stage A guide, visual references, glossary
 ├── scripts/                 # Repository-wide Markdown link & anchor gate
-└── skills/                  # 9 self-contained Agent Skills (SKILL.md + scripts/references/assets)
+└── skills/                  # 8 self-contained Agent Skills (SKILL.md + scripts/references/assets)
 ```
 
 ## Contributing

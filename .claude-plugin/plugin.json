@@ -1,7 +1,7 @@
 {
   "name": "dev-skills",
   "displayName": "Dev Skills",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "Production-grade Agent Skills: from requirement to a verified, mergeable pull request.",
   "icon": "assets/icon.png",
   "author": {

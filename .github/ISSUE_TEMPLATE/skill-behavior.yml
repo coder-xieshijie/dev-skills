@@ -7,7 +7,6 @@ body:
     attributes:
       label: Skill
       options:
-        - repo-readiness
         - core-grill
         - core-spec
         - deliver

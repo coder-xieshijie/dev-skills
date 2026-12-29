@@ -1,6 +1,6 @@
 # Glossary
 
-The Skills in this repository use these terms with one meaning each. The Chinese column helps readers of the design records in `docs/`, which are written in Chinese.
+The Skills in this repository use these terms with one meaning each. The Chinese column gives the standard Chinese equivalents.
 
 ## Workflow
 
@@ -52,7 +52,7 @@ The Skills in this repository use these terms with one meaning each. The Chinese
 | coverage blind spot, substitute test | 覆盖盲区、替代测试 | A requirement scenarios cannot reach, and the test that covers it instead |
 | verification tooling gap | 验证工具缺口 | A capability the scenarios need that the project does not have yet |
 | feature map | 功能地图 | For each feature: entry, actions, what to observe, what evidence to keep |
-| verification Skill | 验证 Skill | The project-local Skill (`verify-<app>`) that starts, drives, reads and stops the app and indexes the feature maps; [repo-readiness](../skills/repo-readiness/SKILL.md) builds it |
+| verification Skill | 验证 Skill | The project-local Skill (`verify-<app>`) that starts, drives, reads and stops the app and indexes the feature maps ([guide](repository-readiness.md)) |
 | sub-feature | 子功能 | One behavior of a feature with its own observable outcome, ID `<map>.<short>` |
 | criterion | 判据 | One observable expected result of a sub-feature at one entry point, ID `<sub-feature>#<n>`, kept only in the feature map |
 | scenario script | 场景脚本 | The script that drives one sub-feature at one entry point and checks each of its criteria once |

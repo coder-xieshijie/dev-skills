@@ -6,6 +6,12 @@ The version lives in [.claude-plugin/plugin.json](.claude-plugin/plugin.json), a
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-29
+
+### Removed
+
+- **repo-readiness**, with its CI job. Stage A (making an application drivable by agents) remains documented as a per-repository prerequisite in [docs/repository-readiness.md](docs/repository-readiness.md), and the collection now ships the 8 active workflow and standalone Skills.
+
 ## [0.25.0] - 2026-12-09
 
 ### Changed

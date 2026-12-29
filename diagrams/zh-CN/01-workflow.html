@@ -1128,8 +1128,8 @@ function legend(x, y, items, cols = 4, colW = 260, heading = 'LEGEND') {
 //  MAIN — replace with your diagram
 // ============================================================
 function main() {
-  // Sources: README.zh-CN.md「开发流程」与 skills/{repo-readiness,core-grill,core-spec,deliver}/SKILL.md。
-  // Accent choice: C.coral 标出需求到可合入 PR 的主流程 Skill；C.glacier 为阶段 A 仓库准备；C.azure 为你介入的三处拍板点。
+  // Sources: README.zh-CN.md「开发流程」、docs/repository-readiness.md 与 skills/{core-grill,core-spec,deliver}/SKILL.md。
+  // Accent choice: C.coral 标出需求到可合入 PR 的主流程 Skill；C.glacier 为阶段 A 仓库准备前提；C.azure 为你介入的三处拍板点。
   kind('flow');
 
   header('THREE-STAGE WORKFLOW · 约束放在两端', '从需求到经跨家族验证、可合入的 PR', {
@@ -1139,10 +1139,10 @@ function main() {
 
   const Y = 212, H = 204, S = { size: 21, itemSize: 15, itemGap: 6, align: 'left' };
 
-  const a = bnode(48, Y, 326, H, C.glacier, 'repo-readiness', [
-    '各入口隔离启动与控制适配器',
-    '带编号功能地图与场景脚本',
-    '每仓搭建一次，随需求按需扩展',
+  const a = bnode(48, Y, 326, H, C.glacier, '仓库自验准备', [
+    '项目自身的隔离启动与控制命令',
+    '功能地图、冒烟集与质量命令',
+    '每仓准备一次，随需求按需补充',
   ], Object.assign({ badge: 'STAGE A', index: '#1' }, S));
 
   frame(414, 158, 632, 282, C.neutral, '阶段 B · 定义与冻结');

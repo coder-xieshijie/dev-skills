@@ -1128,21 +1128,21 @@ function legend(x, y, items, cols = 4, colW = 260, heading = 'LEGEND') {
 //  MAIN — replace with your diagram
 // ============================================================
 function main() {
-  // Sources: README.md "The workflow" and skills/{repo-readiness,core-grill,core-spec,deliver}/SKILL.md.
-  // Accent choice: C.coral highlights the requirement-to-PR workflow Skills; C.glacier for Stage A repository setup; C.azure for the three human checkpoints.
+  // Sources: README.md "The workflow", docs/repository-readiness.md, and skills/{core-grill,core-spec,deliver}/SKILL.md.
+  // Accent choice: C.coral highlights the requirement-to-PR workflow Skills; C.glacier for Stage A per-repository setup; C.azure for the three human checkpoints.
   kind('flow');
 
   header('THREE-STAGE WORKFLOW · CONSTRAINTS AT BOTH ENDS', 'From requirement to a verified, mergeable pull request', {
-    subtitle: 'Solid arrows pass artifacts between Skills; dashed arrows mark the only three points where you step in',
+    subtitle: 'Solid arrows pass artifacts across stages; dashed arrows mark the only three points where you step in',
     x: 48, y: 24, w: 1464, size: 28, subSize: 15.5,
   });
 
   const Y = 212, H = 204, S = { size: 21, itemSize: 15, itemGap: 6, align: 'left' };
 
-  const a = bnode(48, Y, 326, H, C.glacier, 'repo-readiness', [
-    'Isolated app control adapters',
-    'Feature maps & scenario scripts',
-    'Once per repo, grown as needed',
+  const a = bnode(48, Y, 326, H, C.glacier, 'Repository readiness', [
+    'Per-repository app control commands',
+    'Feature maps, smoke set & quality checks',
+    'Set up once per repo, grown as needed',
   ], Object.assign({ badge: 'STAGE A', index: '#1' }, S));
 
   frame(414, 158, 632, 282, C.neutral, 'Stage B · Definition & Freeze');
